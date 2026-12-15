@@ -37,3 +37,21 @@ dialog{border:1px solid var(--line);border-radius:17px;padding:24px;width:min(44
 .voice-table{margin-top:18px}.voice-table a{color:var(--teal)}
 
 .mri-preview{display:block;width:100%;max-width:440px;margin:12px auto;background:#000;border-radius:10px}.info-grid a{color:var(--teal)}
+
+/* Dashboard header and footer */
+.topbar{height:auto;min-height:82px;padding:13px 36px;background:linear-gradient(110deg,#fff 60%,#f0faf8);border-bottom:1px solid #d5e5e7}
+.header-identity,.header-title,.top-right,.footer-main,.footer-bottom,.footer-nav{display:flex;align-items:center}
+.header-identity{gap:12px;min-width:0}.header-title{align-items:flex-start;flex-direction:column;gap:4px}
+.header-title strong{font-size:17px;color:#17374a;line-height:1.5}
+.header-mark{width:40px;height:40px;display:block;flex-shrink:0}.header-mark svg,.header-mark img{width:100%;height:100%;display:block}
+.breadcrumb{gap:7px;font-size:12px}.breadcrumb svg{width:15px;height:15px}
+.header-action{display:inline-flex;align-items:center;gap:7px;border:1px solid #b9d8d8;background:#fff;color:#087477;border-radius:10px;padding:9px 13px;font-weight:700;white-space:nowrap}
+.header-action:hover,.footer-nav button:hover{background:#e5f5f2}.header-action svg{width:17px;height:17px}
+.skip-link{position:absolute;top:-100px;right:12px;z-index:5;background:#fff;color:#087477;padding:10px;border:2px solid #087477;border-radius:8px}.skip-link:focus{top:8px}
+.footer{max-width:none;margin:20px 36px 0;padding:20px 0 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.footer-main{justify-content:space-between;gap:14px;flex-wrap:wrap}.footer-main strong{font:700 16px Arial;color:#294a63}
+.footer-main p{margin:5px 0 0}.footer-nav{gap:6px;flex-wrap:wrap}
+.footer-nav button{background:transparent;border:0;color:#087477;border-radius:8px;padding:7px 10px}
+.footer-bottom{border-top:1px solid var(--line);justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:15px;padding-top:12px;font-size:11px}
+@media(max-width:850px){.topbar{padding:12px 20px}.footer{margin:16px 24px 0}}
+@media(max-width:600px){.topbar{padding:10px 13px;gap:8px;flex-wrap:wrap}.header-title strong{font-size:14px}.header-mark{width:34px;height:34px}.header-identity{gap:8px}.top-right{gap:7px}.header-action{font-size:12px;padding:7px 9px}.live{font-size:10px}.footer{margin:12px 13px 0}.footer-main{align-items:flex-start;flex-direction:column}}

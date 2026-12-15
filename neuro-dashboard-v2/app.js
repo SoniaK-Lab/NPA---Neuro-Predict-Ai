@@ -471,6 +471,9 @@ function exportCSV() {
 }
 
 document.addEventListener("click", event => {
+  if (event.target.closest(".skip-link")) {
+    event.preventDefault(); content.focus(); content.scrollIntoView?.(); return;
+  }
   const nav = event.target.closest("[data-view]");
   if (nav) { location.hash = nav.dataset.view; return; }
   const detail = event.target.closest("[data-detail]");

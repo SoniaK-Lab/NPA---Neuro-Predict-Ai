@@ -8,7 +8,8 @@ from urllib.parse import quote
 brand = (p / "brand.svg").read_text().strip()
 icon_url = "data:image/svg+xml," + quote(brand, safe="")
 html = html.replace('href="./brand.svg"', 'href="' + icon_url + '"')
-html = html.replace('<img src="./brand.svg" alt="" width="44" height="44">', brand)
+for size in (44, 40):
+    html = html.replace(f'<img src="./brand.svg" alt="" width="{size}" height="{size}">', brand)
 scripts = []
 for name in ("data.js", "synthetic.js", "voice.js", "mri-preview.js", "import.js", "app.js"):
     html = html.replace(f'  <script defer src="./{name}"></script>\n', '')

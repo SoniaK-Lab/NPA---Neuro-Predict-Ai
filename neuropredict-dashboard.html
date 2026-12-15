@@ -47,6 +47,24 @@ dialog{border:1px solid var(--line);border-radius:17px;padding:24px;width:min(44
 
 .mri-preview{display:block;width:100%;max-width:440px;margin:12px auto;background:#000;border-radius:10px}.info-grid a{color:var(--teal)}
 
+/* Dashboard header and footer */
+.topbar{height:auto;min-height:82px;padding:13px 36px;background:linear-gradient(110deg,#fff 60%,#f0faf8);border-bottom:1px solid #d5e5e7}
+.header-identity,.header-title,.top-right,.footer-main,.footer-bottom,.footer-nav{display:flex;align-items:center}
+.header-identity{gap:12px;min-width:0}.header-title{align-items:flex-start;flex-direction:column;gap:4px}
+.header-title strong{font-size:17px;color:#17374a;line-height:1.5}
+.header-mark{width:40px;height:40px;display:block;flex-shrink:0}.header-mark svg,.header-mark img{width:100%;height:100%;display:block}
+.breadcrumb{gap:7px;font-size:12px}.breadcrumb svg{width:15px;height:15px}
+.header-action{display:inline-flex;align-items:center;gap:7px;border:1px solid #b9d8d8;background:#fff;color:#087477;border-radius:10px;padding:9px 13px;font-weight:700;white-space:nowrap}
+.header-action:hover,.footer-nav button:hover{background:#e5f5f2}.header-action svg{width:17px;height:17px}
+.skip-link{position:absolute;top:-100px;right:12px;z-index:5;background:#fff;color:#087477;padding:10px;border:2px solid #087477;border-radius:8px}.skip-link:focus{top:8px}
+.footer{max-width:none;margin:20px 36px 0;padding:20px 0 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.footer-main{justify-content:space-between;gap:14px;flex-wrap:wrap}.footer-main strong{font:700 16px Arial;color:#294a63}
+.footer-main p{margin:5px 0 0}.footer-nav{gap:6px;flex-wrap:wrap}
+.footer-nav button{background:transparent;border:0;color:#087477;border-radius:8px;padding:7px 10px}
+.footer-bottom{border-top:1px solid var(--line);justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:15px;padding-top:12px;font-size:11px}
+@media(max-width:850px){.topbar{padding:12px 20px}.footer{margin:16px 24px 0}}
+@media(max-width:600px){.topbar{padding:10px 13px;gap:8px;flex-wrap:wrap}.header-title strong{font-size:14px}.header-mark{width:34px;height:34px}.header-identity{gap:8px}.top-right{gap:7px}.header-action{font-size:12px;padding:7px 9px}.live{font-size:10px}.footer{margin:12px 13px 0}.footer-main{align-items:flex-start;flex-direction:column}}
+
 </style>
 </head>
 <body>
@@ -81,13 +99,47 @@ dialog{border:1px solid var(--line);border-radius:17px;padding:24px;width:min(44
       </nav>
       <div class="side-bottom">
         <div class="side-card"><span class="side-icon" data-icon="shield"></span><strong>محیط پژوهشی</strong><p>داده‌های پیش‌فرض مصنوعی هستند. ورود فایل فقط در مرورگر انجام می‌شود.</p></div>
-        <div class="side-footer" dir="ltr">NeuroPredict-AI <span>v1.6</span></div>
+        <div class="side-footer" dir="ltr">NeuroPredict-AI <span>v1.7</span></div>
       </div>
     </aside>
     <main>
-      <header class="topbar"><div class="breadcrumb"><span data-icon="layers"></span><span>فضای کاری</span><i>/</i><b id="crumb">نمای کلی</b></div><div class="top-right"><span class="live"><i></i> محیط آزمایشی</span><div class="avatar" aria-label="پژوهشگر">NP</div></div></header>
-      <div class="content" id="content"></div>
-      <footer class="footer">NeuroPredict-AI <span>·</span> داشبورد پژوهشی با پردازش محلی</footer>
+      <a class="skip-link" href="#content">پرش به محتوا</a>
+      <header class="topbar">
+        <div class="header-identity">
+          <span class="header-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#12445a"/><stop offset="1" stop-color="#10283c"/></linearGradient>
+    <linearGradient id="ink" x2="1" y2="1"><stop stop-color="#84eee1"/><stop offset="1" stop-color="#42b9c9"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="17" fill="url(#bg)" stroke="#296075" stroke-width="2"/>
+  <g stroke="url(#ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 17c-3-5-10-5-13 0-5 0-8 4-8 9-4 4-4 10 0 14 0 6 5 10 11 10 4 4 10 2 10-3V17Z"/>
+    <path d="M32 17c3-5 10-5 13 0 5 0 8 4 8 9 4 4 4 10 0 14 0 6-5 10-11 10-4 4-10 2-10-3"/>
+    <path d="m19 23 5 4v7l-6 4m6-4 5 4m15-15-5 4v7l6 4m-6-4-4 4"/>
+  </g>
+  <g fill="#b9fff0"><circle cx="19" cy="23" r="2.3"/><circle cx="18" cy="38" r="2.3"/><circle cx="44" cy="23" r="2.3"/><circle cx="45" cy="38" r="2.3"/></g>
+</svg></span>
+          <div class="header-title"><strong>مرکز تحلیل NeuroPredict</strong>
+            <div class="breadcrumb"><span data-icon="layers"></span><span>فضای کاری</span><i>/</i><b id="crumb">نمای کلی</b></div>
+          </div>
+        </div>
+        <div class="top-right">
+          <span class="live"><i></i> محیط پژوهشی</span>
+          <button class="header-action" data-view="import"><span data-icon="download"></span>ورود داده</button>
+        </div>
+      </header>
+      <div class="content" id="content" tabindex="-1"></div>
+      <footer class="footer">
+        <div class="footer-main">
+          <div><strong dir="ltr">NeuroPredict-AI</strong><p>فضای پژوهشی تحلیل داده‌های عصبی</p></div>
+          <nav class="footer-nav" aria-label="پیوندهای فوتر">
+            <button data-view="quality">کیفیت داده</button>
+            <button data-view="mri">منبع MRI</button>
+            <button data-view="voice">منبع صوت</button>
+          </nav>
+        </div>
+        <div class="footer-bottom"><span>نسخه ۱.۷</span><span>صرفاً برای پژوهش و نمایش</span></div>
+      </footer>
     </main>
   </div>
   <dialog id="detail"><div id="detail-content"></div></dialog>
@@ -5693,6 +5745,9 @@ function exportCSV() {
 }
 
 document.addEventListener("click", event => {
+  if (event.target.closest(".skip-link")) {
+    event.preventDefault(); content.focus(); content.scrollIntoView?.(); return;
+  }
   const nav = event.target.closest("[data-view]");
   if (nav) { location.hash = nav.dataset.view; return; }
   const detail = event.target.closest("[data-detail]");
