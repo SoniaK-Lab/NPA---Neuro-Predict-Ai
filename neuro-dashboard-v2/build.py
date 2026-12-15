@@ -3,6 +3,12 @@ from pathlib import Path
 p = Path(__file__).resolve().parent
 html = (p / "index.html").read_text()
 html = html.replace('<link rel="stylesheet" href="./style.css">', '<style>\n' + (p / "style.css").read_text() + '\n</style>')
+# Embed the icon so the standalone file and Worker have no asset dependencies.
+from urllib.parse import quote
+brand = (p / "brand.svg").read_text().strip()
+icon_url = "data:image/svg+xml," + quote(brand, safe="")
+html = html.replace('href="./brand.svg"', 'href="' + icon_url + '"')
+html = html.replace('<img src="./brand.svg" alt="" width="44" height="44">', brand)
 scripts = []
 for name in ("data.js", "app.js"):
     html = html.replace(f'  <script defer src="./{name}"></script>\n', '')

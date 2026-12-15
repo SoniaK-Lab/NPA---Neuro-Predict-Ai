@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10263a">
   <title>NeuroPredict | داشبورد بالینی</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22none%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bg%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%2312445a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2310283c%22%2F%3E%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22ink%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%2384eee1%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2342b9c9%22%2F%3E%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2217%22%20fill%3D%22url%28%23bg%29%22%20stroke%3D%22%23296075%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%3Cg%20stroke%3D%22url%28%23ink%29%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M32%2017c-3-5-10-5-13%200-5%200-8%204-8%209-4%204-4%2010%200%2014%200%206%205%2010%2011%2010%204%204%2010%202%2010-3V17Z%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M32%2017c3-5%2010-5%2013%200%205%200%208%204%208%209%204%204%204%2010%200%2014%200%206-5%2010-11%2010-4%204-10%202-10-3%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22m19%2023%205%204v7l-6%204m6-4%205%204m15-15-5%204v7l6%204m-6-4-4%204%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%20%20%3Cg%20fill%3D%22%23b9fff0%22%3E%3Ccircle%20cx%3D%2219%22%20cy%3D%2223%22%20r%3D%222.3%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2238%22%20r%3D%222.3%22%2F%3E%3Ccircle%20cx%3D%2244%22%20cy%3D%2223%22%20r%3D%222.3%22%2F%3E%3Ccircle%20cx%3D%2245%22%20cy%3D%2238%22%20r%3D%222.3%22%2F%3E%3C%2Fg%3E%0A%3C%2Fsvg%3E">
   <style>
 :root{font-family:Tahoma,"Vazirmatn",Arial,sans-serif;color:#172c40;background:#f3f6f8;font-size:15px;--nav:#10283c;--teal:#087f83;--muted:#607487;--line:#dfe7ed;--white:#fff}
 *{box-sizing:border-box}body{margin:0;min-width:320px}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #35a9ad;outline-offset:3px}.shell{display:flex;min-height:100vh}.sidebar{width:244px;flex-shrink:0;background:var(--nav);color:#eaf4f8;display:flex;flex-direction:column;padding:30px 19px 20px;position:sticky;top:0;height:100vh}.brand{display:flex;align-items:center;gap:12px;padding:0 3px 36px;border-bottom:1px solid #284456}.brand-mark{width:44px;height:44px;background:#d8f6ef;border-radius:14px;display:grid;place-items:center;flex-shrink:0}.brand-mark svg{width:34px;stroke:#087f83;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.brand strong{font-family:Arial,sans-serif;font-size:21px;letter-spacing:-.8px;display:block}.brand small{font-family:Arial,sans-serif;color:#a8c0ce;font-size:11px;letter-spacing:.7px;display:block;margin-top:3px}.nav-caption{color:#8fa9ba;font-size:12px;margin:29px 12px 12px}.nav{width:100%;border:0;background:transparent;color:#bfd0db;display:flex;align-items:center;gap:13px;text-align:right;padding:14px 13px;border-radius:10px;margin-bottom:5px;font-weight:600}.nav:hover{background:#1b3c50}.nav.active{background:#1d4858;color:#e0fff7;box-shadow:inset -3px 0 #50d5bd}.nav svg,.breadcrumb svg,.side-icon svg{width:21px;height:21px}.side-bottom{margin-top:auto}.side-card{border:1px solid #335368;background:#173447;border-radius:14px;padding:17px 15px}.side-icon{display:inline-flex;color:#63d3be;margin-bottom:9px}.side-card strong{display:block;font-size:14px}.side-card p{color:#b4cad7;font-size:12px;line-height:1.9;margin:6px 0 0}.side-footer{border-top:1px solid #284456;margin-top:20px;padding-top:16px;color:#93acbb;font:12px Arial,sans-serif;display:flex;justify-content:space-between}
@@ -28,15 +29,36 @@ dialog{border:1px solid var(--line);border-radius:17px;padding:24px;width:min(44
 .quality-ok{color:#087477;background:#e5f5f2}.quality-warn{color:#87540b;background:#fff3de}
 @media(max-width:600px){.cohort-controls{gap:9px}.cohort-controls label{flex-wrap:wrap}.quality-row{font-size:13px}}
 
+.brand-mark{background:transparent!important;border:0!important;overflow:hidden}
+.brand-mark img,.brand-mark>svg{display:block;width:100%;height:100%}
+.distribution{margin-top:18px}
+.histogram{display:grid;gap:8px;margin:18px 0}
+.hist-row{display:grid;grid-template-columns:100px minmax(0,1fr) 42px;gap:10px;align-items:center;font-size:12px}
+.hist-range{color:var(--muted);white-space:nowrap}
+.hist-track{display:flex;height:15px;background:#edf2f5;border-radius:5px;overflow:hidden;direction:ltr}
+.hist-track i{display:block;height:100%}
+.distribution .table-scroll{margin-top:14px}
+@media(max-width:600px){.hist-row{grid-template-columns:78px minmax(0,1fr) 30px;gap:5px;font-size:11px}}
+
 </style>
 </head>
 <body>
   <div class="shell">
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 48 48" fill="none"><path d="M24 10c-4-5-12-3-13 3-6 2-8 9-4 14-1 6 4 11 10 11 3 3 7 1 7-3V10Zm0 0c4-5 12-3 13 3 6 2 8 9 4 14 1 6-4 11-10 11-3 3-7 1-7-3V10Z"/><path d="M12 16c5-1 8 2 8 6m-11 5c4-3 8-2 11 1m16-12c-5-1-8 2-8 6m11 5c-4-3-8-2-11 1"/></svg>
-        </div>
+        <div class="brand-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#12445a"/><stop offset="1" stop-color="#10283c"/></linearGradient>
+    <linearGradient id="ink" x2="1" y2="1"><stop stop-color="#84eee1"/><stop offset="1" stop-color="#42b9c9"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="17" fill="url(#bg)" stroke="#296075" stroke-width="2"/>
+  <g stroke="url(#ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 17c-3-5-10-5-13 0-5 0-8 4-8 9-4 4-4 10 0 14 0 6 5 10 11 10 4 4 10 2 10-3V17Z"/>
+    <path d="M32 17c3-5 10-5 13 0 5 0 8 4 8 9 4 4 4 10 0 14 0 6-5 10-11 10-4 4-10 2-10-3"/>
+    <path d="m19 23 5 4v7l-6 4m6-4 5 4m15-15-5 4v7l6 4m-6-4-4 4"/>
+  </g>
+  <g fill="#b9fff0"><circle cx="19" cy="23" r="2.3"/><circle cx="18" cy="38" r="2.3"/><circle cx="44" cy="23" r="2.3"/><circle cx="45" cy="38" r="2.3"/></g>
+</svg></div>
         <div dir="ltr"><strong>NeuroPredict</strong><small>Clinical Intelligence</small></div>
       </div>
       <div class="nav-caption">فضای کاری</div>
@@ -49,7 +71,7 @@ dialog{border:1px solid var(--line);border-radius:17px;padding:24px;width:min(44
       </nav>
       <div class="side-bottom">
         <div class="side-card"><span class="side-icon" data-icon="shield"></span><strong>محیط پژوهشی</strong><p>داده‌های این داشبورد کاملاً مصنوعی هستند.</p></div>
-        <div class="side-footer" dir="ltr">NeuroPredict-AI <span>v1.1</span></div>
+        <div class="side-footer" dir="ltr">NeuroPredict-AI <span>v1.2</span></div>
       </div>
     </aside>
     <main>
@@ -5114,6 +5136,11 @@ let months = 12;
 let cohortGender = "all";
 let cohortYear = "all";
 let sortBy = "visit";
+let measure = "mmse";
+const measures = {
+  mmse: "MMSE", moca: "MoCA", amyloid: "آمیلوئید بتا", tau: "تاو",
+  dopamine: "دوپامین", hippocampus: "حجم هیپوکامپ", thickness: "ضخامت قشر"
+};
 function activeRecords() {
   return records.filter(r => (cohortGender === "all" || r.gender === cohortGender) &&
     (cohortYear === "all" || r.visit.slice(0, 4) === cohortYear));
@@ -5291,6 +5318,53 @@ function analysisPanel() {
     }).join("") + '</article>').join("") + '</section>';
 }
 
+// Linear interpolation on sorted observations.
+function quantile(values, q) {
+  if (!values.length) return null;
+  const position = (values.length - 1) * q;
+  const lower = Math.floor(position);
+  return values[lower] + (values[Math.ceil(position)] - values[lower]) * (position - lower);
+}
+function distributionPanel() {
+  const group = activeRecords().filter(r => Number.isFinite(r[measure]));
+  const values = group.map(r => r[measure]).sort((a,b) => a-b);
+  const title = '<div class="panel-head"><div><h2>توزیع شاخص</h2><p class="sub">مقایسه توصیفی گروه‌های انتخاب‌شده</p></div>' +
+    '<select class="select" id="measure" aria-label="شاخص آماری">' +
+    Object.entries(measures).map(([key,label]) => '<option value="' + key + '"' + (key === measure ? ' selected' : '') + '>' + label + '</option>').join("") + '</select></div>';
+  if (!values.length) return '<section class="panel distribution">' + title + '<p class="empty">داده‌ای برای این فیلتر وجود ندارد.</p></section>';
+  const min = values[0], max = values[values.length-1], binCount = min === max ? 1 : 8;
+  const width = (max-min)/binCount;
+  const bins = Array.from({length:binCount}, (_,i) => ({
+    low:min+i*width, high:min+(i+1)*width, counts:[0,0,0]
+  }));
+  group.forEach(r => {
+    const i = width ? Math.min(binCount-1, Math.floor((r[measure]-min)/width)) : 0;
+    const j = labels.indexOf(r.diagnosis);
+    if (j >= 0) bins[i].counts[j]++;
+  });
+  const peak = Math.max(1, ...bins.map(b => b.counts.reduce((a,c) => a+c,0)));
+  const bars = bins.map(b => {
+    const n = b.counts.reduce((a,c) => a+c,0);
+    const range = decimal(b.low) + (width ? ' تا ' + decimal(b.high) : '');
+    return '<div class="hist-row"><span class="hist-range">' + range + '</span><div class="hist-track" role="img" aria-label="' +
+      range + '، ' + format(n) + ' رکورد">' + b.counts.map((count,j) =>
+      '<i style="width:' + count/peak*100 + '%;background:' + cohorts[labels[j]].color + '"></i>').join("") +
+      '</div><b>' + format(n) + '</b></div>';
+  }).join("");
+  const stats = labels.map(label => {
+    const v = group.filter(r => r.diagnosis === label).map(r => r[measure]).sort((a,b) => a-b);
+    const show = n => n === null ? "—" : decimal(n);
+    return '<tr><td>' + cohorts[label].title + '</td><td>' + format(v.length) + '</td><td>' +
+      show(v.length ? v.reduce((a,b) => a+b,0)/v.length : null) + '</td><td>' + show(quantile(v,.5)) +
+      '</td><td>' + show(quantile(v,.25)) + ' – ' + show(quantile(v,.75)) + '</td></tr>';
+  }).join("");
+  return '<section class="panel distribution">' + title + '<div class="histogram">' + bars + '</div>' +
+    '<div class="chart-legend">' + labels.map(label => '<span class="legend-item"><i class="dot" style="--dot:' +
+      cohorts[label].color + '"></i>' + cohorts[label].title + '</span>').join("") + '</div>' +
+    '<div class="table-scroll"><table><thead><tr><th>گروه</th><th>تعداد</th><th>میانگین</th><th>میانه</th><th>چارک اول تا سوم</th></tr></thead><tbody>' +
+    stats + '</tbody></table></div><p class="sub">بازه‌های نمودار بر اساس کمینه و بیشینه جمعیت انتخاب‌شده ساخته می‌شوند.</p></section>';
+}
+
 function qualityPanel() {
   const group = activeRecords();
   const idCounts = new Map();
@@ -5322,7 +5396,7 @@ function render() {
     content.innerHTML = heading("مدیریت بیماران", "جست‌وجو و مشاهده پرونده‌های مصنوعی", exportButton()) + cohortControls() + tablePanel();
   } else if (view === "analytics") {
     content.innerHTML = heading("تحلیل داده‌ها", "تحلیل توصیفی گروه‌های پژوهشی", exportButton()) +
-      cohortControls() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + analysisPanel();
+      cohortControls() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + analysisPanel() + distributionPanel();
   } else if (view === "quality") {
     content.innerHTML = qualityPanel();
   } else {
@@ -5390,6 +5464,9 @@ document.addEventListener("input", event => {
 document.addEventListener("change", event => {
   if (event.target.id === "cohort-gender") { cohortGender = event.target.value; page = 0; render(); }
   if (event.target.id === "cohort-year") { cohortYear = event.target.value; page = 0; render(); }
+  if (event.target.id === "measure" && Object.hasOwn(measures, event.target.value)) {
+    measure = event.target.value; render(); document.getElementById("measure").focus();
+  }
   if (event.target.id === "sort") { sortBy = event.target.value; page = 0; renderTable(); }
   if (event.target.id === "filter") { filter = event.target.value; page = 0; renderTable(); }
   if (event.target.id === "months") { months = Number(event.target.value); render(); }

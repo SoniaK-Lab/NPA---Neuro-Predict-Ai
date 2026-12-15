@@ -1,6 +1,6 @@
 # NeuroPredict dashboard
 
-A Persian, responsive research dashboard using 5,000 synthetic records. Cohort filters apply to summaries, charts, patient lists and CSV exports. The quality view checks record structure. No clinical prediction model or clinical validation is included.
+A Persian, responsive research dashboard using 5,000 synthetic records. Cohort filters apply to summaries, charts, patient lists and CSV exports. The analytics view compares distributions, means, medians and quartiles by group. The quality view checks record structure. The NeuroPredict icon is in `brand.svg` and is embedded in the portable build. No clinical prediction model or clinical validation is included.
 
 ## Local development
 

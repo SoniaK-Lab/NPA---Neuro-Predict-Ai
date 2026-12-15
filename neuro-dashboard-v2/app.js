@@ -45,6 +45,11 @@ let months = 12;
 let cohortGender = "all";
 let cohortYear = "all";
 let sortBy = "visit";
+let measure = "mmse";
+const measures = {
+  mmse: "MMSE", moca: "MoCA", amyloid: "آمیلوئید بتا", tau: "تاو",
+  dopamine: "دوپامین", hippocampus: "حجم هیپوکامپ", thickness: "ضخامت قشر"
+};
 function activeRecords() {
   return records.filter(r => (cohortGender === "all" || r.gender === cohortGender) &&
     (cohortYear === "all" || r.visit.slice(0, 4) === cohortYear));
@@ -222,6 +227,53 @@ function analysisPanel() {
     }).join("") + '</article>').join("") + '</section>';
 }
 
+// Linear interpolation on sorted observations.
+function quantile(values, q) {
+  if (!values.length) return null;
+  const position = (values.length - 1) * q;
+  const lower = Math.floor(position);
+  return values[lower] + (values[Math.ceil(position)] - values[lower]) * (position - lower);
+}
+function distributionPanel() {
+  const group = activeRecords().filter(r => Number.isFinite(r[measure]));
+  const values = group.map(r => r[measure]).sort((a,b) => a-b);
+  const title = '<div class="panel-head"><div><h2>توزیع شاخص</h2><p class="sub">مقایسه توصیفی گروه‌های انتخاب‌شده</p></div>' +
+    '<select class="select" id="measure" aria-label="شاخص آماری">' +
+    Object.entries(measures).map(([key,label]) => '<option value="' + key + '"' + (key === measure ? ' selected' : '') + '>' + label + '</option>').join("") + '</select></div>';
+  if (!values.length) return '<section class="panel distribution">' + title + '<p class="empty">داده‌ای برای این فیلتر وجود ندارد.</p></section>';
+  const min = values[0], max = values[values.length-1], binCount = min === max ? 1 : 8;
+  const width = (max-min)/binCount;
+  const bins = Array.from({length:binCount}, (_,i) => ({
+    low:min+i*width, high:min+(i+1)*width, counts:[0,0,0]
+  }));
+  group.forEach(r => {
+    const i = width ? Math.min(binCount-1, Math.floor((r[measure]-min)/width)) : 0;
+    const j = labels.indexOf(r.diagnosis);
+    if (j >= 0) bins[i].counts[j]++;
+  });
+  const peak = Math.max(1, ...bins.map(b => b.counts.reduce((a,c) => a+c,0)));
+  const bars = bins.map(b => {
+    const n = b.counts.reduce((a,c) => a+c,0);
+    const range = decimal(b.low) + (width ? ' تا ' + decimal(b.high) : '');
+    return '<div class="hist-row"><span class="hist-range">' + range + '</span><div class="hist-track" role="img" aria-label="' +
+      range + '، ' + format(n) + ' رکورد">' + b.counts.map((count,j) =>
+      '<i style="width:' + count/peak*100 + '%;background:' + cohorts[labels[j]].color + '"></i>').join("") +
+      '</div><b>' + format(n) + '</b></div>';
+  }).join("");
+  const stats = labels.map(label => {
+    const v = group.filter(r => r.diagnosis === label).map(r => r[measure]).sort((a,b) => a-b);
+    const show = n => n === null ? "—" : decimal(n);
+    return '<tr><td>' + cohorts[label].title + '</td><td>' + format(v.length) + '</td><td>' +
+      show(v.length ? v.reduce((a,b) => a+b,0)/v.length : null) + '</td><td>' + show(quantile(v,.5)) +
+      '</td><td>' + show(quantile(v,.25)) + ' – ' + show(quantile(v,.75)) + '</td></tr>';
+  }).join("");
+  return '<section class="panel distribution">' + title + '<div class="histogram">' + bars + '</div>' +
+    '<div class="chart-legend">' + labels.map(label => '<span class="legend-item"><i class="dot" style="--dot:' +
+      cohorts[label].color + '"></i>' + cohorts[label].title + '</span>').join("") + '</div>' +
+    '<div class="table-scroll"><table><thead><tr><th>گروه</th><th>تعداد</th><th>میانگین</th><th>میانه</th><th>چارک اول تا سوم</th></tr></thead><tbody>' +
+    stats + '</tbody></table></div><p class="sub">بازه‌های نمودار بر اساس کمینه و بیشینه جمعیت انتخاب‌شده ساخته می‌شوند.</p></section>';
+}
+
 function qualityPanel() {
   const group = activeRecords();
   const idCounts = new Map();
@@ -253,7 +305,7 @@ function render() {
     content.innerHTML = heading("مدیریت بیماران", "جست‌وجو و مشاهده پرونده‌های مصنوعی", exportButton()) + cohortControls() + tablePanel();
   } else if (view === "analytics") {
     content.innerHTML = heading("تحلیل داده‌ها", "تحلیل توصیفی گروه‌های پژوهشی", exportButton()) +
-      cohortControls() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + analysisPanel();
+      cohortControls() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + analysisPanel() + distributionPanel();
   } else if (view === "quality") {
     content.innerHTML = qualityPanel();
   } else {
@@ -321,6 +373,9 @@ document.addEventListener("input", event => {
 document.addEventListener("change", event => {
   if (event.target.id === "cohort-gender") { cohortGender = event.target.value; page = 0; render(); }
   if (event.target.id === "cohort-year") { cohortYear = event.target.value; page = 0; render(); }
+  if (event.target.id === "measure" && Object.hasOwn(measures, event.target.value)) {
+    measure = event.target.value; render(); document.getElementById("measure").focus();
+  }
   if (event.target.id === "sort") { sortBy = event.target.value; page = 0; renderTable(); }
   if (event.target.id === "filter") { filter = event.target.value; page = 0; renderTable(); }
   if (event.target.id === "months") { months = Number(event.target.value); render(); }
