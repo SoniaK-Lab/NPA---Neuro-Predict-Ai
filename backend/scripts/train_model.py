@@ -178,8 +178,8 @@ def main():
     # Copy best model to default location if it's the active model
     if args.set_active and training_results['best_model_path']:
         default_model_path = Path(settings.ENSEMBLE_MODEL_PATH)
-        import shutil
-        shutil.copy(training_results['best_model_path'], default_model_path)
+        from app.services.feature_preprocessing import copy_checkpoint
+        copy_checkpoint(training_results['best_model_path'], default_model_path)
         logger.info(f"Copied model to default location: {default_model_path}")
     
     logger.info("=" * 80)

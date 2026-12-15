@@ -18,6 +18,7 @@ from pathlib import Path
 
 from ..core.config import settings
 from ..models.prediction import RiskLevel
+from .feature_preprocessing import FEATURE_NAMES, patient_vector, load_preprocessing, transform_vector
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +80,8 @@ class AIModelService:
         if not self.use_mock:
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.model = None
-        self.feature_names = []
+        self.feature_names = list(FEATURE_NAMES)
+        self.preprocessing = None
         self.weights_loaded = False  # set True only if a real .pth checkpoint was loaded
         self._prediction_semaphore = asyncio.Semaphore(settings.MAX_CONCURRENT_PREDICTIONS)
         self._initialize_model()
@@ -88,15 +90,6 @@ class AIModelService:
         """Initialize or load pre-trained model"""
         if self.use_mock:
             logger.warning("PyTorch unavailable; predictions require explicit development mock opt-in.")
-            self.feature_names = [
-                'age', 'gender_encoded', 'education_years',
-                'mmse_score', 'moca_score', 'memory_score', 'attention_score', 'executive_function_score',
-                'amyloid_beta', 'tau_protein', 'dopamine_level',
-                'apoe_e4_status',
-                'hippocampal_volume', 'cortical_thickness', 'ventricular_volume',
-                'white_matter_hyperintensities', 'brain_volume_total',
-                *[f'imaging_feature_{i}' for i in range(32)], 'padding_feature_0'
-            ]
             return
         
         try:
@@ -106,6 +99,7 @@ class AIModelService:
             # Try to load pre-trained weights if available
             model_path = Path(settings.ENSEMBLE_MODEL_PATH)
             if model_path.exists():
+                self.preprocessing = load_preprocessing(model_path)
                 self.model.load_state_dict(torch.load(model_path, map_location=self.device, weights_only=True))
                 self.weights_loaded = True
                 logger.info(f"Loaded pre-trained model from {model_path}")
@@ -118,23 +112,6 @@ class AIModelService:
             
             self.model.to(self.device)
             self.model.eval()
-            
-            # Define feature names for interpretability
-            self.feature_names = [
-                # Demographics
-                'age', 'gender_encoded', 'education_years',
-                # Cognitive Scores
-                'mmse_score', 'moca_score', 'memory_score', 'attention_score', 'executive_function_score',
-                # Biomarkers
-                'amyloid_beta', 'tau_protein', 'dopamine_level',
-                # Genetic
-                'apoe_e4_status',
-                # MRI Features
-                'hippocampal_volume', 'cortical_thickness', 'ventricular_volume',
-                'white_matter_hyperintensities', 'brain_volume_total',
-                # Additional features (placeholder for imaging deep features)
-                *[f'imaging_feature_{i}' for i in range(32)], 'padding_feature_0'
-            ]
             
         except Exception as e:
             logger.error(f"Error initializing model: {e}")
@@ -153,46 +130,8 @@ class AIModelService:
         Returns:
             numpy array of extracted features
         """
-        features = []
-        
-        # Demographics
-        features.append(patient_data.get('age', 0) / 100.0)  # Normalize age
-        features.append(1.0 if patient_data.get('gender') == 'male' else 0.0)
-        features.append(patient_data.get('education_years', 0) / 25.0)
-        
-        # Cognitive Scores (normalize to 0-1)
-        features.append(patient_data.get('mmse_score', 0) / 30.0)
-        features.append(patient_data.get('moca_score', 0) / 30.0)
-        features.append(patient_data.get('memory_score', 0) / 100.0)
-        features.append(patient_data.get('attention_score', 0) / 100.0)
-        features.append(patient_data.get('executive_function_score', 0) / 100.0)
-        
-        # Biomarkers (normalize using typical ranges)
-        features.append(patient_data.get('amyloid_beta', 600) / 1000.0)
-        features.append(patient_data.get('tau_protein', 200) / 800.0)
-        features.append(patient_data.get('dopamine_level', 100) / 150.0)
-        
-        # Genetic
-        features.append(1.0 if patient_data.get('apoe_e4_status') else 0.0)
-        
-        # MRI Features
-        features.append(patient_data.get('hippocampal_volume', 3500) / 5000.0)
-        features.append(patient_data.get('cortical_thickness', 2.3) / 3.0)
-        features.append(patient_data.get('ventricular_volume', 30000) / 70000.0)
-        features.append(patient_data.get('white_matter_hyperintensities', 2) / 10.0)
-        features.append(patient_data.get('brain_volume_total', 1100000) / 1500000.0)
-        
-        # Imaging deep features (from CNN - placeholder with zeros if not available)
-        imaging_features = np.asarray(patient_data.get('imaging_features', np.zeros(32)), dtype=np.float32)
-        if imaging_features.shape != (32,) or not np.isfinite(imaging_features).all():
-            raise ValueError("imaging_features must contain 32 finite values")
-        features.extend(imaging_features.tolist())
-        
-        # The current network expects 50 inputs; training pads missing columns.
-        # Keep the final padding column explicit rather than sending a 49-vector.
-        features.append(0.0)
-        return np.array(features, dtype=np.float32)
-    
+        return patient_vector(patient_data)
+
     def _determine_risk_level(self, risk_score: float) -> RiskLevel:
         """Determine risk level based on probability score"""
         if risk_score < 0.33:
@@ -238,30 +177,8 @@ class AIModelService:
         return dict(sorted_importance[:10])
 
     def _compute_attention_scores(self, feature_importance: Dict[str, float]) -> Dict[str, float]:
-        """
-        Derive modality attention scores (MRI, Biomarker, Cognitive) from feature_importance.
-        SRS: explainability per modality. Normalized so sum = 1.0.
-        """
-        mri_keys = {
-            "hippocampal_volume", "cortical_thickness", "ventricular_volume",
-            "white_matter_hyperintensities", "brain_volume_total",
-        } | {f"imaging_feature_{i}" for i in range(32)}
-        biomarker_keys = {"amyloid_beta", "tau_protein", "dopamine_level", "apoe_e4_status"}
-        cognitive_keys = {
-            "age", "gender_encoded", "education_years",
-            "mmse_score", "moca_score", "memory_score", "attention_score", "executive_function_score",
-        }
-        mri = sum(feature_importance.get(k, 0.0) for k in mri_keys)
-        biomarker = sum(feature_importance.get(k, 0.0) for k in biomarker_keys)
-        cognitive = sum(feature_importance.get(k, 0.0) for k in cognitive_keys)
-        total = mri + biomarker + cognitive
-        if total <= 0:
-            return {"MRI": 1.0 / 3, "Biomarker": 1.0 / 3, "Cognitive": 1.0 / 3}
-        return {
-            "MRI": round(mri / total, 4),
-            "Biomarker": round(biomarker / total, 4),
-            "Cognitive": round(cognitive / total, 4),
-        }
+        """The current network has no attention mechanism. Do not invent weights."""
+        return {}
 
     def _generate_recommendations(self, alzheimer_risk: float, 
                                  parkinson_risk: float,
@@ -308,7 +225,9 @@ class AIModelService:
         Synchronous model inference (CPU/GPU-bound).
         Run via asyncio.to_thread() so the event loop is not blocked.
         """
-        features = self.extract_features(patient_data)
+        if self.preprocessing is None:
+            raise ModelUnavailableError("Checkpoint preprocessing is required.")
+        features = transform_vector(self.extract_features(patient_data), self.preprocessing)
         features_tensor = torch.from_numpy(features).unsqueeze(0).to(self.device)
         with torch.no_grad():
             alzheimer_prob, parkinson_prob = self.model(features_tensor)
@@ -346,7 +265,7 @@ class AIModelService:
 
     def availability(self) -> str:
         """Report runtime state without implying clinical validation."""
-        if self.weights_loaded and self.model is not None and not self.use_mock:
+        if self.weights_loaded and self.model is not None and self.preprocessing is not None and not self.use_mock:
             return "checkpoint_loaded"
         if not self.weights_loaded and settings.ALLOW_MOCK_PREDICTIONS and settings.ENVIRONMENT in {"development", "test"}:
             return "mock"

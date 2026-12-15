@@ -5261,7 +5261,9 @@ window.NP_IMPORT = (() => {
       if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/.test(id) || ids.has(id) || !validDate(birth) || !validDate(date) ||
           !(visit === date || /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(visit)) ||
           date < birth || !["female","male"].includes(gender) || !["Normal","Alzheimer","Parkinson"].includes(diagnosis)) fail();
-      const numbers = v.slice(5).map(x => x === "" ? NaN : Number(x));
+      // Accept decimal notation only, including an optional decimal exponent.
+      const decimalNumber = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+      const numbers = v.slice(5).map(x => decimalNumber.test(x) ? Number(x) : NaN);
       if (numbers.some(x => !Number.isFinite(x) || x < 0 || x > 1e9) || numbers[0] > 30 || numbers[1] > 30) fail();
       ids.add(id);
       return [id,birth,gender,visit === date ? date + "T00:00:00" : visit,diagnosis,...numbers];
@@ -5394,14 +5396,16 @@ function metrics() {
 }
 
 function trendData() {
-  const latest = new Date(records[0].visit + "Z");
+  const group = activeRecords();
+  if (!group.length) return [];
+  const latest = new Date(group[0].visit + "Z");
   const result = [];
   for (let offset = months - 1; offset >= 0; offset--) {
     const date = new Date(Date.UTC(latest.getUTCFullYear(), latest.getUTCMonth() - offset, 1));
     result.push({ key: date.toISOString().slice(0, 7), values: [0, 0, 0] });
   }
   const lookup = new Map(result.map(item => [item.key, item]));
-  activeRecords().forEach(record => {
+  group.forEach(record => {
     const bucket = lookup.get(record.visit.slice(0, 7));
     if (bucket) bucket.values[labels.indexOf(record.diagnosis)]++;
   });
@@ -5410,6 +5414,7 @@ function trendData() {
 
 function trendPanel() {
   const buckets = trendData();
+  if (!buckets.length) return '<article class="panel"><h2>روند مراجعه</h2><p class="sub" role="status">داده‌ای برای فیلتر انتخاب‌شده وجود ندارد.</p></article>';
   const width = 620, height = 220, left = 37, right = 12, top = 14, bottom = 32;
   const max = Math.max(10, Math.ceil(Math.max(...buckets.flatMap(b => b.values)) / 20) * 20);
   const x = i => left + i * (width - left - right) / (buckets.length - 1);
@@ -5441,6 +5446,7 @@ function trendPanel() {
 
 function cohortPanel() {
   const total = activeRecords().length;
+  if (!total) return '<article class="panel"><h2>توزیع گروه‌ها</h2><p class="sub" role="status">داده‌ای برای نمایش وجود ندارد.</p></article>';
   const counts = currentCounts();
   let position = 0;
   const segments = labels.map(label => {

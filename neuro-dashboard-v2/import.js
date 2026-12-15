@@ -53,7 +53,9 @@ window.NP_IMPORT = (() => {
       if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/.test(id) || ids.has(id) || !validDate(birth) || !validDate(date) ||
           !(visit === date || /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(visit)) ||
           date < birth || !["female","male"].includes(gender) || !["Normal","Alzheimer","Parkinson"].includes(diagnosis)) fail();
-      const numbers = v.slice(5).map(x => x === "" ? NaN : Number(x));
+      // Accept decimal notation only, including an optional decimal exponent.
+      const decimalNumber = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+      const numbers = v.slice(5).map(x => decimalNumber.test(x) ? Number(x) : NaN);
       if (numbers.some(x => !Number.isFinite(x) || x < 0 || x > 1e9) || numbers[0] > 30 || numbers[1] > 30) fail();
       ids.add(id);
       return [id,birth,gender,visit === date ? date + "T00:00:00" : visit,diagnosis,...numbers];

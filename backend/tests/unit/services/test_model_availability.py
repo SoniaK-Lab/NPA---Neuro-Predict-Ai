@@ -57,6 +57,8 @@ def test_checkpoint_state_requires_loaded_model(unavailable_service, monkeypatch
     unavailable_service.weights_loaded = True
     unavailable_service.model = object()
     unavailable_service.use_mock = False
+    assert unavailable_service.availability() == "unavailable"
+    unavailable_service.preprocessing = (object(), object())
     assert unavailable_service.availability() == "checkpoint_loaded"
     unavailable_service.use_mock = True
     assert unavailable_service.availability() == "unavailable"

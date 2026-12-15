@@ -21,6 +21,7 @@ import seaborn as sns
 
 from ...core.config import settings
 from ..ai_model_service import MultiModalNeuralNetwork
+from ..feature_preprocessing import frame_matrix, save_preprocessing, fit_training_scaler
 
 logger = logging.getLogger(__name__)
 
@@ -82,25 +83,9 @@ class ModelTrainer:
         the two don't drift into extracting different feature sets from the same
         CSV. Returns raw (unscaled) X and the two binary label arrays.
         """
-        feature_columns = [
-            'age', 'gender_encoded', 'education_years',
-            'mmse_score', 'moca_score', 'memory_score', 'attention_score', 'executive_function_score',
-            'amyloid_beta', 'tau_protein', 'dopamine_level',
-            'apoe_e4_status',
-            'hippocampal_volume', 'cortical_thickness', 'ventricular_volume',
-            'white_matter_hyperintensities', 'brain_volume_total'
-        ]
-        imaging_cols = [col for col in df.columns if col.startswith('imaging_feature_')]
-        feature_columns.extend(sorted(imaging_cols))
-
-        available_features = [col for col in feature_columns if col in df.columns]
-        if len(available_features) < self.input_dim:
-            missing = self.input_dim - len(available_features)
-            for i in range(missing):
-                df[f'padding_feature_{i}'] = 0.0
-                available_features.append(f'padding_feature_{i}')
-
-        X = df[available_features[:self.input_dim]].values.astype(np.float32)
+        if self.input_dim != 50:
+            raise ValueError("The clinical feature schema requires input_dim=50")
+        X = frame_matrix(df)
         y_alzheimer = df['alzheimer_label'].values.astype(np.float32) if 'alzheimer_label' in df.columns else np.zeros(len(df), dtype=np.float32)
         y_parkinson = df['parkinson_label'].values.astype(np.float32) if 'parkinson_label' in df.columns else np.zeros(len(df), dtype=np.float32)
         X = np.nan_to_num(X, nan=0.0, posinf=1.0, neginf=0.0)
@@ -140,10 +125,6 @@ class ModelTrainer:
         # Extract features and labels (shared with cross_validate())
         X, y_alzheimer, y_parkinson = self._extract_features_labels(df)
 
-        # Normalize features
-        self.scaler = RobustScaler()  # RobustScaler is better for outliers
-        X = self.scaler.fit_transform(X)
-        
         # Split data
         np.random.seed(random_seed)
         torch.manual_seed(random_seed)
@@ -185,6 +166,9 @@ class ModelTrainer:
             test_indices = indices[n_train + n_val:]
 
             self.split_method = 'row_level_fallback'
+
+        # Fit on training data only. Holdout rows never influence preprocessing.
+        self.scaler, X = fit_training_scaler(X, train_indices)
 
         # Capture raw (unscaled) subgroup attributes for the test split, used later
         # for fairness analysis (see ClinicalValidator.compute_subgroup_metrics).
@@ -576,6 +560,7 @@ class ModelTrainer:
         model_path = self.models_dir / filename
         torch.save(self.model.state_dict(), model_path)
         logger.info(f"Model saved to {model_path}")
+        save_preprocessing(model_path, self.scaler)
 
         # Save scaler
         scaler_path = self.models_dir / filename.replace('.pth', '_scaler.pkl')

@@ -120,14 +120,16 @@ function metrics() {
 }
 
 function trendData() {
-  const latest = new Date(records[0].visit + "Z");
+  const group = activeRecords();
+  if (!group.length) return [];
+  const latest = new Date(group[0].visit + "Z");
   const result = [];
   for (let offset = months - 1; offset >= 0; offset--) {
     const date = new Date(Date.UTC(latest.getUTCFullYear(), latest.getUTCMonth() - offset, 1));
     result.push({ key: date.toISOString().slice(0, 7), values: [0, 0, 0] });
   }
   const lookup = new Map(result.map(item => [item.key, item]));
-  activeRecords().forEach(record => {
+  group.forEach(record => {
     const bucket = lookup.get(record.visit.slice(0, 7));
     if (bucket) bucket.values[labels.indexOf(record.diagnosis)]++;
   });
@@ -136,6 +138,7 @@ function trendData() {
 
 function trendPanel() {
   const buckets = trendData();
+  if (!buckets.length) return '<article class="panel"><h2>روند مراجعه</h2><p class="sub" role="status">داده‌ای برای فیلتر انتخاب‌شده وجود ندارد.</p></article>';
   const width = 620, height = 220, left = 37, right = 12, top = 14, bottom = 32;
   const max = Math.max(10, Math.ceil(Math.max(...buckets.flatMap(b => b.values)) / 20) * 20);
   const x = i => left + i * (width - left - right) / (buckets.length - 1);
@@ -167,6 +170,7 @@ function trendPanel() {
 
 function cohortPanel() {
   const total = activeRecords().length;
+  if (!total) return '<article class="panel"><h2>توزیع گروه‌ها</h2><p class="sub" role="status">داده‌ای برای نمایش وجود ندارد.</p></article>';
   const counts = currentCounts();
   let position = 0;
   const segments = labels.map(label => {

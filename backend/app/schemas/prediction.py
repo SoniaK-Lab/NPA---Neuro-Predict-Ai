@@ -93,7 +93,7 @@ class PredictionResponse(BaseModel):
     feature_importance: Optional[Dict[str, float]] = None
     attention_scores: Optional[Dict[str, float]] = Field(
         None,
-        description="Explainability: modality weights MRI, Biomarker, Cognitive (sum = 1.0)",
+        description="Optional measured modality attention weights; absent when unavailable",
     )
     clinical_explanation: Optional[ClinicalExplanation] = Field(
         None,

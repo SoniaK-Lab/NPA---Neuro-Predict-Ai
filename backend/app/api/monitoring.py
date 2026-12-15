@@ -288,7 +288,7 @@ async def get_multimodal_summary(
         return {
             "time_range_hours": hours,
             "total_predictions": 0,
-            "modality_weights": {"MRI": 0.33, "Biomarker": 0.33, "Cognitive": 0.34},
+            "modality_weights": None,
             "accuracy": {"alzheimer_confidence_pct": None, "parkinson_confidence_pct": None},
             "message": "No predictions in the specified time range",
         }
@@ -307,7 +307,7 @@ async def get_multimodal_summary(
             "Cognitive": round(statistics.mean(cog_list), 4),
         }
     else:
-        modality_weights = {"MRI": 0.33, "Biomarker": 0.33, "Cognitive": 0.34}
+        modality_weights = None
 
     alz_conf = [p.alzheimer_confidence for p in predictions if p.alzheimer_confidence is not None]
     park_conf = [p.parkinson_confidence for p in predictions if p.parkinson_confidence is not None]
