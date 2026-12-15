@@ -1,0 +1,22 @@
+# NeuroPredict dashboard
+
+A Persian, responsive research dashboard using 5,000 synthetic records. Cohort filters apply to summaries, charts, patient lists and CSV exports. The quality view checks record structure. No clinical prediction model or clinical validation is included.
+
+## Local development
+
+Install Python 3 and Node.js, then run:
+
+```sh
+npm install
+npm run build
+npm test
+npx wrangler dev
+```
+
+Open `neuropredict-dashboard.html` directly for offline use. Edit `app.js`, `style.css`, `index.html` or `data.js` and rebuild to regenerate the standalone page and Worker.
+
+## Cloudflare deployment
+
+Authenticate with `npx wrangler login`, then run `npm run build` and `npm run deploy` from this directory. The configured Worker name is `neuropredict-dashboard`. Deploying updates that Worker in the authenticated account.
+
+The dashboard contains synthetic data only. Do not embed identifiable patient information in the public bundle.

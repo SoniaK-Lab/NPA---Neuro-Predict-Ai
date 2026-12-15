@@ -1,0 +1,14 @@
+{
+  "name": "neuropredict-dashboard",
+  "private": true,
+  "version": "1.1.0",
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "node test.cjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0",
+    "wrangler": "^4.0.0"
+  }
+}

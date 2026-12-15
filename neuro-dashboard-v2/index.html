@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10263a">
+  <title>NeuroPredict | داشبورد بالینی</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./data.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none"><path d="M24 10c-4-5-12-3-13 3-6 2-8 9-4 14-1 6 4 11 10 11 3 3 7 1 7-3V10Zm0 0c4-5 12-3 13 3 6 2 8 9 4 14 1 6-4 11-10 11-3 3-7 1-7-3V10Z"/><path d="M12 16c5-1 8 2 8 6m-11 5c4-3 8-2 11 1m16-12c-5-1-8 2-8 6m11 5c-4-3-8-2-11 1"/></svg>
+        </div>
+        <div dir="ltr"><strong>NeuroPredict</strong><small>Clinical Intelligence</small></div>
+      </div>
+      <div class="nav-caption">فضای کاری</div>
+      <nav aria-label="ناوبری اصلی">
+        <button class="nav active" data-view="overview"><span data-icon="grid"></span>نمای کلی</button>
+        <button class="nav" data-view="patients"><span data-icon="users"></span>بیماران</button>
+        <button class="nav" data-view="analytics"><span data-icon="chart"></span>تحلیل داده‌ها</button>
+        <button class="nav" data-view="quality"><span data-icon="shield"></span>کیفیت داده</button>
+        <button class="nav" data-view="model"><span data-icon="brain"></span>وضعیت مدل</button>
+      </nav>
+      <div class="side-bottom">
+        <div class="side-card"><span class="side-icon" data-icon="shield"></span><strong>محیط پژوهشی</strong><p>داده‌های این داشبورد کاملاً مصنوعی هستند.</p></div>
+        <div class="side-footer" dir="ltr">NeuroPredict-AI <span>v1.1</span></div>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar"><div class="breadcrumb"><span data-icon="layers"></span><span>فضای کاری</span><i>/</i><b id="crumb">نمای کلی</b></div><div class="top-right"><span class="live"><i></i> محیط آزمایشی</span><div class="avatar" aria-label="پژوهشگر">NP</div></div></header>
+      <div class="content" id="content"></div>
+      <footer class="footer">NeuroPredict-AI <span>·</span> داشبورد پژوهشی با داده‌های مصنوعی</footer>
+    </main>
+  </div>
+  <dialog id="detail"><div id="detail-content"></div></dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>

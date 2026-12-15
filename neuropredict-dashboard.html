@@ -20,8 +20,15 @@ dialog{border:1px solid var(--line);border-radius:17px;padding:24px;width:min(44
 @media(max-width:850px){.shell{display:block}.sidebar{position:static;height:auto;width:100%;padding:13px 18px}.brand{border:0;padding:0 0 12px}.brand-mark{width:36px;height:36px}.brand-mark svg{width:27px}.nav-caption,.side-bottom{display:none}nav{display:flex;gap:4px;overflow:auto}.nav{width:auto;white-space:nowrap;margin:0;padding:9px 10px;gap:6px;font-size:12px}.nav svg{width:17px;height:17px}.nav.active{box-shadow:inset 0 -2px #50d5bd}.topbar{height:53px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.content{padding:18px 13px}.topbar{padding:0 14px}.avatar,.breadcrumb svg{display:none}.page-head{align-items:flex-start;flex-direction:column;margin-bottom:17px}.charts,.info-grid{grid-template-columns:1fr}.metric{min-height:120px}.metric-value{font-size:25px}.panel-head{flex-wrap:wrap}.table-header{padding:15px}.table-controls{width:100%}.search{flex:1}.search input{width:100%}.footer{padding:10px 14px}.live{font-size:11px;padding:6px 9px}}
 
+.cohort-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:white;border:1px solid var(--line);border-radius:14px;padding:13px 16px;margin-bottom:20px}
+.cohort-controls label{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
+.cohort-controls strong{font-size:14px}
+.quality-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.quality-ok,.quality-warn{padding:5px 10px;border-radius:20px;font-size:12px;white-space:nowrap}
+.quality-ok{color:#087477;background:#e5f5f2}.quality-warn{color:#87540b;background:#fff3de}
+@media(max-width:600px){.cohort-controls{gap:9px}.cohort-controls label{flex-wrap:wrap}.quality-row{font-size:13px}}
+
 </style>
-  
 </head>
 <body>
   <div class="shell">
@@ -37,11 +44,12 @@ dialog{border:1px solid var(--line);border-radius:17px;padding:24px;width:min(44
         <button class="nav active" data-view="overview"><span data-icon="grid"></span>نمای کلی</button>
         <button class="nav" data-view="patients"><span data-icon="users"></span>بیماران</button>
         <button class="nav" data-view="analytics"><span data-icon="chart"></span>تحلیل داده‌ها</button>
+        <button class="nav" data-view="quality"><span data-icon="shield"></span>کیفیت داده</button>
         <button class="nav" data-view="model"><span data-icon="brain"></span>وضعیت مدل</button>
       </nav>
       <div class="side-bottom">
         <div class="side-card"><span class="side-icon" data-icon="shield"></span><strong>محیط پژوهشی</strong><p>داده‌های این داشبورد کاملاً مصنوعی هستند.</p></div>
-        <div class="side-footer" dir="ltr">NeuroPredict-AI <span>v1.0</span></div>
+        <div class="side-footer" dir="ltr">NeuroPredict-AI <span>v1.1</span></div>
       </div>
     </aside>
     <main>
@@ -5058,7 +5066,7 @@ window.NP_DATA = [
 ];
 
 </script>
-  <script>
+<script>
 "use strict";
 
 const icons = {
@@ -5097,12 +5105,36 @@ const records = window.NP_DATA.map((row, index) => ({
 const counts = Object.fromEntries(labels.map(label => [label, records.filter(r => r.diagnosis === label).length]));
 const format = value => new Intl.NumberFormat("fa-IR").format(value);
 const decimal = value => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 }).format(value);
-const viewNames = { overview: "نمای کلی", patients: "بیماران", analytics: "تحلیل داده‌ها", model: "وضعیت مدل" };
+const viewNames = { overview: "نمای کلی", patients: "بیماران", analytics: "تحلیل داده‌ها", model: "وضعیت مدل", quality: "کیفیت داده" };
 let view = "overview";
 let search = "";
 let filter = "all";
 let page = 0;
 let months = 12;
+let cohortGender = "all";
+let cohortYear = "all";
+let sortBy = "visit";
+function activeRecords() {
+  return records.filter(r => (cohortGender === "all" || r.gender === cohortGender) &&
+    (cohortYear === "all" || r.visit.slice(0, 4) === cohortYear));
+}
+function currentCounts() {
+  const group = activeRecords();
+  return Object.fromEntries(labels.map(label => [label, group.filter(r => r.diagnosis === label).length]));
+}
+function percent(n, total) {
+  return total ? decimal(n / total * 100) : format(0);
+}
+function cohortControls() {
+  const years = [...new Set(records.map(r => r.visit.slice(0, 4)))].sort().reverse();
+  return '<section class="cohort-controls" aria-label="فیلترهای جمعیت"><strong>فیلتر جمعیت</strong>' +
+    '<label>جنسیت <select class="select" id="cohort-gender"><option value="all">همه</option>' +
+    [["female","زن"],["male","مرد"]].map(([v,t]) => '<option value="' + v + '"' + (cohortGender === v ? ' selected' : '') + '>' + t + '</option>').join("") +
+    '</select></label><label>سال مراجعه <select class="select" id="cohort-year"><option value="all">همه سال‌ها</option>' +
+    years.map(y => '<option value="' + y + '"' + (cohortYear === y ? ' selected' : '') + '>' + y + '</option>').join("") +
+    '</select></label><button class="secondary" id="reset-cohort">پاک کردن فیلترها</button>' +
+    '<span class="sub" role="status">' + format(activeRecords().length) + ' رکورد</span></section>';
+}
 const content = document.getElementById("content");
 const dialog = document.getElementById("detail");
 
@@ -5132,12 +5164,13 @@ function metric(title, value, note, symbol, tint, accent) {
 }
 
 function metrics() {
-  const total = records.length;
+  const total = activeRecords().length;
+  const counts = currentCounts();
   return '<section class="metrics" aria-label="آمار بیماران">' +
     metric("کل بیماران", total, "رکورد مصنوعی ثبت‌شده", "users", "#e5f5f2", "#087477") +
-    metric("کنترل سالم", counts.Normal, format(counts.Normal / total * 100) + "% از کل", "heart", cohorts.Normal.tint, cohorts.Normal.accent) +
-    metric("آلزایمر", counts.Alzheimer, format(counts.Alzheimer / total * 100) + "% از کل", "brain", cohorts.Alzheimer.tint, cohorts.Alzheimer.accent) +
-    metric("پارکینسون", counts.Parkinson, format(counts.Parkinson / total * 100) + "% از کل", "pulse", cohorts.Parkinson.tint, cohorts.Parkinson.accent) + '</section>';
+    metric("کنترل سالم", counts.Normal, percent(counts.Normal, total) + "% از کل", "heart", cohorts.Normal.tint, cohorts.Normal.accent) +
+    metric("آلزایمر", counts.Alzheimer, percent(counts.Alzheimer, total) + "% از کل", "brain", cohorts.Alzheimer.tint, cohorts.Alzheimer.accent) +
+    metric("پارکینسون", counts.Parkinson, percent(counts.Parkinson, total) + "% از کل", "pulse", cohorts.Parkinson.tint, cohorts.Parkinson.accent) + '</section>';
 }
 
 function trendData() {
@@ -5148,7 +5181,7 @@ function trendData() {
     result.push({ key: date.toISOString().slice(0, 7), values: [0, 0, 0] });
   }
   const lookup = new Map(result.map(item => [item.key, item]));
-  records.forEach(record => {
+  activeRecords().forEach(record => {
     const bucket = lookup.get(record.visit.slice(0, 7));
     if (bucket) bucket.values[labels.indexOf(record.diagnosis)]++;
   });
@@ -5187,24 +5220,28 @@ function trendPanel() {
 }
 
 function cohortPanel() {
-  const total = records.length;
+  const total = activeRecords().length;
+  const counts = currentCounts();
   let position = 0;
   const segments = labels.map(label => {
     const start = position;
-    position += counts[label] / total * 100;
+    position += total ? counts[label] / total * 100 : 0;
     return cohorts[label].color + " " + start + "% " + position + "%";
   }).join(",");
   return '<article class="panel"><div class="panel-head"><div><h2>توزیع گروه‌ها</h2><p class="sub">ترکیب جمعیت داده‌های مصنوعی</p></div></div>' +
     '<div class="donut" style="background:conic-gradient(' + segments + ')" role="img" aria-label="توزیع گروه‌های بیماران"><div class="donut-inner"><b>' +
     format(total) + '</b><small>بیمار</small></div></div><div class="cohort-list">' + labels.map(label =>
       '<div class="cohort-row"><span class="legend-item"><i class="dot" style="--dot:' + cohorts[label].color + '"></i>' + cohorts[label].title +
-      '</span><b>' + format(counts[label] / total * 100) + '%</b></div>').join("") + '</div></article>';
+      '</span><b>' + percent(counts[label], total) + '%</b></div>').join("") + '</div></article>';
 }
 
 function filteredRecords() {
   const query = search.trim().toLowerCase();
-  return records.filter(record => (filter === "all" || record.diagnosis === filter) &&
+  const result = activeRecords().filter(record => (filter === "all" || record.diagnosis === filter) &&
     (!query || record.id.toLowerCase().includes(query)));
+  if (sortBy === "mmse" || sortBy === "moca") result.sort((a,b) => a[sortBy] - b[sortBy] || b.visit.localeCompare(a.visit));
+  else if (sortBy === "oldest") result.sort((a,b) => a.visit.localeCompare(b.visit));
+  return result;
 }
 
 function tablePanel() {
@@ -5213,6 +5250,9 @@ function tablePanel() {
     '<label class="search">' + icon("search") + '<input id="search" placeholder="جست‌وجوی شناسه" aria-label="جست‌وجوی شناسه بیمار" value=""></label>' +
     '<select id="filter" class="select" aria-label="گروه تشخیصی"><option value="all">همه گروه‌ها</option>' +
     labels.map(label => '<option value="' + label + '">' + cohorts[label].title + '</option>').join("") +
+    '</select><select id="sort" class="select" aria-label="مرتب‌سازی">' +
+    [["visit","جدیدترین مراجعه"],["oldest","قدیمی‌ترین مراجعه"],["mmse","کمترین MMSE"],["moca","کمترین MoCA"]].map(([v,t]) =>
+      '<option value="' + v + '"' + (sortBy === v ? ' selected' : '') + '>' + t + '</option>').join("") +
     '</select></div></div><div id="table-body"></div></section>';
 }
 
@@ -5243,14 +5283,31 @@ function analysisPanel() {
   return '<section class="info-grid">' + measures.map(([title, key, max]) =>
     '<article class="panel"><h2>میانگین ' + title + '</h2><p>مقایسه گروه‌ها در داده‌های مصنوعی</p>' +
     labels.map(label => {
-      const group = records.filter(r => r.diagnosis === label);
-      const mean = group.reduce((sum, r) => sum + r[key], 0) / group.length;
+      const group = activeRecords().filter(r => r.diagnosis === label);
+      const mean = group.length ? group.reduce((sum, r) => sum + r[key], 0) / group.length : 0;
       return '<div class="cohort-row"><span>' + cohorts[label].title + '</span><b>' + decimal(mean) + ' / ' + format(max) +
         '</b></div><div style="background:#e8eef2;border-radius:8px;height:9px;margin:9px 0 18px;overflow:hidden"><div style="height:100%;width:' +
         (mean/max*100) + '%;background:' + cohorts[label].color + ';border-radius:8px"></div></div>';
     }).join("") + '</article>').join("") + '</section>';
 }
 
+function qualityPanel() {
+  const group = activeRecords();
+  const idCounts = new Map();
+  group.forEach(r => idCounts.set(r.id, (idCounts.get(r.id) || 0) + 1));
+  const checks = [
+    ["شناسه خالی یا تکراری", r => !r.id || idCounts.get(r.id) > 1],
+    ["نمره شناختی خارج از بازه ۰ تا ۳۰", r => !Number.isFinite(r.mmse) || !Number.isFinite(r.moca) || r.mmse < 0 || r.mmse > 30 || r.moca < 0 || r.moca > 30],
+    ["تاریخ نامعتبر یا مراجعه پیش از تولد", r => !Number.isFinite(Date.parse(r.birth)) || !Number.isFinite(Date.parse(r.visit)) || Date.parse(r.visit) < Date.parse(r.birth)],
+    ["گروه تشخیصی ناشناخته", r => !labels.includes(r.diagnosis)],
+    ["نشانگر زیستی نامعتبر", r => [r.amyloid,r.tau,r.dopamine,r.hippocampus,r.thickness].some(v => !Number.isFinite(v) || v < 0)]
+  ];
+  const results = checks.map(([title,test]) => [title, group.filter(test).length]);
+  return heading("کیفیت داده", "بررسی ساختاری رکوردهای مصنوعی در جمعیت انتخاب‌شده") +
+    cohortControls() + '<section class="panel"><h2>نتیجه بررسی‌ها</h2><p class="sub">هر رکورد ممکن است در چند بررسی خطا داشته باشد.</p>' +
+    results.map(([title,n]) => '<div class="quality-row"><span>' + title + '</span><b class="' + (n ? 'quality-warn' : 'quality-ok') + '">' + format(n) + ' مورد</b></div>').join("") +
+    '<p class="sub">این بررسی‌ها اعتبار بالینی یا صحت تشخیص را تأیید نمی‌کنند.</p></section>';
+}
 function render() {
   document.getElementById("crumb").textContent = viewNames[view];
   document.querySelectorAll(".nav").forEach(button => {
@@ -5260,12 +5317,14 @@ function render() {
   });
   if (view === "overview") {
     content.innerHTML = heading("داشبورد بالینی", "نمایی از جمعیت بیماران و روند مراجعات در مجموعه پژوهشی", exportButton()) +
-      metrics() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + tablePanel();
+      cohortControls() + metrics() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + tablePanel();
   } else if (view === "patients") {
-    content.innerHTML = heading("مدیریت بیماران", "جست‌وجو و مشاهده پرونده‌های مصنوعی", exportButton()) + tablePanel();
+    content.innerHTML = heading("مدیریت بیماران", "جست‌وجو و مشاهده پرونده‌های مصنوعی", exportButton()) + cohortControls() + tablePanel();
   } else if (view === "analytics") {
     content.innerHTML = heading("تحلیل داده‌ها", "تحلیل توصیفی گروه‌های پژوهشی", exportButton()) +
-      '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + analysisPanel();
+      cohortControls() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + analysisPanel();
+  } else if (view === "quality") {
+    content.innerHTML = qualityPanel();
   } else {
     content.innerHTML = heading("وضعیت مدل", "اطلاعات مربوط به محیط پژوهشی") +
       '<div class="notice">این داشبورد به مدل بالینی متصل نیست. نتایج نمایش‌داده‌شده از داده‌های مصنوعی محاسبه می‌شوند.</div>' +
@@ -5298,7 +5357,7 @@ function showDetail(index) {
 }
 
 function exportCSV() {
-  const list = view === "patients" || view === "overview" ? filteredRecords() : records;
+  const list = view === "patients" || view === "overview" ? filteredRecords() : activeRecords();
   const rows = [["patient_id","date_of_birth","gender","visit_date","diagnosis","mmse_score","moca_score","amyloid_beta","tau_protein","dopamine_level","hippocampal_volume","cortical_thickness","data_source"]];
   list.forEach(r => rows.push([r.id,r.birth,r.gender,r.visit,r.diagnosis,r.mmse,r.moca,r.amyloid,r.tau,r.dopamine,r.hippocampus,r.thickness,"Synthetic"]));
   const csv = rows.map(row => row.map(value => '"' + String(value).replaceAll('"','""') + '"').join(",")).join("\n");
@@ -5321,6 +5380,7 @@ document.addEventListener("click", event => {
   if (detail) { showDetail(Number(detail.dataset.detail)); return; }
   const pager = event.target.closest("[data-page]");
   if (pager) { page += Number(pager.dataset.page); renderTable(); return; }
+  if (event.target.closest("#reset-cohort")) { cohortGender = "all"; cohortYear = "all"; page = 0; render(); return; }
   if (event.target.closest("#close-detail")) dialog.close();
   if (event.target.closest("#export")) exportCSV();
 });
@@ -5328,6 +5388,9 @@ document.addEventListener("input", event => {
   if (event.target.id === "search") { search = event.target.value; page = 0; renderTable(); }
 });
 document.addEventListener("change", event => {
+  if (event.target.id === "cohort-gender") { cohortGender = event.target.value; page = 0; render(); }
+  if (event.target.id === "cohort-year") { cohortYear = event.target.value; page = 0; render(); }
+  if (event.target.id === "sort") { sortBy = event.target.value; page = 0; renderTable(); }
   if (event.target.id === "filter") { filter = event.target.value; page = 0; renderTable(); }
   if (event.target.id === "months") { months = Number(event.target.value); render(); }
 });
