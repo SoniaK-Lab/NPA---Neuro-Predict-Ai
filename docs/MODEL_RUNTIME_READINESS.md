@@ -24,3 +24,13 @@ python -m pytest -c /dev/null --noconftest -q tests/unit/services/test_model_ava
 
 Set a valid `SECRET_KEY` in the test environment as required by application
 settings.
+
+The prediction endpoint rejects missing or invalid required clinical fields
+with HTTP 422 and lists field names. It preserves valid zero and false values.
+The current input contract requires all listed fields in
+`app/services/prediction_inputs.py`; a validated missing-data strategy is
+needed before relaxing that contract.
+
+The current model encodes only male/female categories. Other values are
+rejected rather than silently encoded as female. Supporting additional
+categories requires a compatible, validated model input schema.

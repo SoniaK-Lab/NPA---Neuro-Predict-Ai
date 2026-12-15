@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 import logging
 from typing import List, Optional, Any
-from datetime import date, datetime
+from datetime import datetime
 
 from ..db.session import get_db
 from ..models.user import User
@@ -18,6 +18,7 @@ from ..schemas.prediction import PredictionRequest, PredictionResponse, Predicti
 from ..core.security import get_current_user, require_role
 from ..core.cache import cache_service
 from ..services.ai_model_service import ai_model_service, ModelUnavailableError
+from ..services.prediction_inputs import build_prediction_inputs, InvalidPredictionInputs
 from ..services.clinical_explainability_service import clinical_explainability_service
 
 router = APIRouter(prefix="/predictions", tags=["Predictions"])
@@ -80,29 +81,16 @@ async def create_prediction(
             detail="No medical records found for this patient. Please add medical data first."
         )
 
-    # Prepare patient data for prediction
-    age = (date.today() - patient.date_of_birth).days / 365.25
-    
-    patient_data = {
-        'age': age,
-        'gender': patient.gender.value,
-        'education_years': patient.education_years or 12,
-        'mmse_score': medical_record.mmse_score or 25,
-        'moca_score': medical_record.moca_score or 24,
-        'memory_score': medical_record.memory_score or 50,
-        'attention_score': medical_record.attention_score or 50,
-        'executive_function_score': medical_record.executive_function_score or 50,
-        'amyloid_beta': medical_record.amyloid_beta or 600,
-        'tau_protein': medical_record.tau_protein or 200,
-        'dopamine_level': medical_record.dopamine_level or 100,
-        'apoe_e4_status': medical_record.apoe_e4_status or False,
-        'hippocampal_volume': medical_record.hippocampal_volume or 3500,
-        'cortical_thickness': medical_record.cortical_thickness or 2.3,
-        'ventricular_volume': medical_record.ventricular_volume or 30000,
-        'white_matter_hyperintensities': medical_record.white_matter_hyperintensities or 2,
-        'brain_volume_total': medical_record.brain_volume_total or 1100000,
-    }
-    
+    # Missing measurements must not be replaced with plausible-looking values.
+    try:
+        patient_data = build_prediction_inputs(patient, medical_record)
+    except InvalidPredictionInputs as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"message": "Required prediction inputs are missing or invalid.",
+                    "fields": exc.fields},
+        )
+
     # Run AI prediction
     try:
         prediction_result = await ai_model_service.predict(patient_data)
