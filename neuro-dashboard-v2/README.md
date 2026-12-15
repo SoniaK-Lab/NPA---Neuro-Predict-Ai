@@ -1,6 +1,6 @@
 # NeuroPredict dashboard
 
-A Persian, responsive research dashboard using 5,000 synthetic records. Cohort filters apply to summaries, charts, patient lists and CSV exports. The analytics view compares distributions, means, medians and quartiles by group. The quality view checks record structure. The NeuroPredict icon is in `brand.svg` and is embedded in the portable build. No clinical prediction model or clinical validation is included.
+A Persian, responsive research dashboard using 15,000 synthetic records (5,000 base records and 10,000 generated records). Cohort filters apply to summaries, charts, patient lists and CSV exports. The analytics view compares distributions, means, medians and quartiles by group. The quality view checks record structure. The NeuroPredict icon is in `brand.svg` and is embedded in the portable build. No clinical prediction model or clinical validation is included.
 
 ## Local development
 
@@ -13,7 +13,7 @@ npm test
 npx wrangler dev
 ```
 
-Open `neuropredict-dashboard.html` directly for offline use. Edit `app.js`, `style.css`, `index.html` or `data.js` and rebuild to regenerate the standalone page and Worker.
+Open `neuropredict-dashboard.html` directly for offline use. The additional records are generated deterministically by `synthetic.js` using a fixed seed. They are illustrative only. Edit `app.js`, `style.css`, `index.html` or `data.js` and rebuild to regenerate the standalone page and Worker.
 
 ## Cloudflare deployment
 

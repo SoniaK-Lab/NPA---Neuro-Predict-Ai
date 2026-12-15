@@ -44,6 +44,7 @@ let page = 0;
 let months = 12;
 let cohortGender = "all";
 let cohortYear = "all";
+let cohortSource = "all";
 let sortBy = "visit";
 let measure = "mmse";
 const measures = {
@@ -52,7 +53,8 @@ const measures = {
 };
 function activeRecords() {
   return records.filter(r => (cohortGender === "all" || r.gender === cohortGender) &&
-    (cohortYear === "all" || r.visit.slice(0, 4) === cohortYear));
+    (cohortYear === "all" || r.visit.slice(0, 4) === cohortYear) &&
+    (cohortSource === "all" || (cohortSource === "generated") === r.id.startsWith("SYN_GEN_")));
 }
 function currentCounts() {
   const group = activeRecords();
@@ -68,6 +70,9 @@ function cohortControls() {
     [["female","زن"],["male","مرد"]].map(([v,t]) => '<option value="' + v + '"' + (cohortGender === v ? ' selected' : '') + '>' + t + '</option>').join("") +
     '</select></label><label>سال مراجعه <select class="select" id="cohort-year"><option value="all">همه سال‌ها</option>' +
     years.map(y => '<option value="' + y + '"' + (cohortYear === y ? ' selected' : '') + '>' + y + '</option>').join("") +
+    '</select></label><label>منبع <select class="select" id="cohort-source">' +
+    [["all","همه"],["base","پایه"],["generated","تولیدشده"]].map(([v,t]) => '<option value="' + v + '"' +
+      (cohortSource === v ? ' selected' : '') + '>' + t + '</option>').join("") +
     '</select></label><button class="secondary" id="reset-cohort">پاک کردن فیلترها</button>' +
     '<span class="sub" role="status">' + format(activeRecords().length) + ' رکورد</span></section>';
 }
@@ -314,7 +319,9 @@ function render() {
       '<section class="info-grid"><article class="panel"><h2>وضعیت استنتاج</h2><dl><div><dt>مدل فعال</dt><dd>ثبت نشده</dd></div>' +
       '<div><dt>استنتاج بالینی</dt><dd>غیرفعال</dd></div><div><dt>اعتبارسنجی بالینی</dt><dd>انجام نشده</dd></div></dl></article>' +
       '<article class="panel"><h2>منبع داده</h2><dl><div><dt>نوع داده</dt><dd>مصنوعی</dd></div><div><dt>تعداد رکورد</dt><dd>' +
-      format(records.length) + '</dd></div><div><dt>گروه‌ها</dt><dd>۳</dd></div></dl></article></section>';
+      format(records.length) + '</dd></div><div><dt>داده پایه</dt><dd>' +
+      format(window.NP_BASE_COUNT) + '</dd></div><div><dt>داده تولیدشده</dt><dd>' +
+      format(records.length - window.NP_BASE_COUNT) + '</dd></div><div><dt>گروه‌ها</dt><dd>۳</dd></div></dl></article></section>';
   }
   const filterEl = document.getElementById("filter");
   if (filterEl) {
@@ -342,7 +349,7 @@ function showDetail(index) {
 function exportCSV() {
   const list = view === "patients" || view === "overview" ? filteredRecords() : activeRecords();
   const rows = [["patient_id","date_of_birth","gender","visit_date","diagnosis","mmse_score","moca_score","amyloid_beta","tau_protein","dopamine_level","hippocampal_volume","cortical_thickness","data_source"]];
-  list.forEach(r => rows.push([r.id,r.birth,r.gender,r.visit,r.diagnosis,r.mmse,r.moca,r.amyloid,r.tau,r.dopamine,r.hippocampus,r.thickness,"Synthetic"]));
+  list.forEach(r => rows.push([r.id,r.birth,r.gender,r.visit,r.diagnosis,r.mmse,r.moca,r.amyloid,r.tau,r.dopamine,r.hippocampus,r.thickness,r.id.startsWith("SYN_GEN_") ? "Synthetic generated v1" : "Synthetic base"]));
   const csv = rows.map(row => row.map(value => '"' + String(value).replaceAll('"','""') + '"').join(",")).join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
@@ -363,7 +370,7 @@ document.addEventListener("click", event => {
   if (detail) { showDetail(Number(detail.dataset.detail)); return; }
   const pager = event.target.closest("[data-page]");
   if (pager) { page += Number(pager.dataset.page); renderTable(); return; }
-  if (event.target.closest("#reset-cohort")) { cohortGender = "all"; cohortYear = "all"; page = 0; render(); return; }
+  if (event.target.closest("#reset-cohort")) { cohortGender = "all"; cohortYear = "all"; cohortSource = "all"; page = 0; render(); return; }
   if (event.target.closest("#close-detail")) dialog.close();
   if (event.target.closest("#export")) exportCSV();
 });
@@ -372,6 +379,7 @@ document.addEventListener("input", event => {
 });
 document.addEventListener("change", event => {
   if (event.target.id === "cohort-gender") { cohortGender = event.target.value; page = 0; render(); }
+  if (event.target.id === "cohort-source") { cohortSource = event.target.value; page = 0; render(); }
   if (event.target.id === "cohort-year") { cohortYear = event.target.value; page = 0; render(); }
   if (event.target.id === "measure" && Object.hasOwn(measures, event.target.value)) {
     measure = event.target.value; render(); document.getElementById("measure").focus();
