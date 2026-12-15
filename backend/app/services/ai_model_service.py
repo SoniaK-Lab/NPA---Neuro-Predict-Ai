@@ -22,12 +22,18 @@ from ..models.prediction import RiskLevel
 logger = logging.getLogger(__name__)
 
 
-class MultiModalNeuralNetwork(nn.Module):
+class ModelUnavailableError(RuntimeError):
+    """No usable trained model is available for inference."""
+
+
+class MultiModalNeuralNetwork(nn.Module if TORCH_AVAILABLE else object):
     """
     Multi-modal deep learning model for Alzheimer's and Parkinson's prediction
     Combines imaging features, clinical data, biomarkers, and genetic information
     """
     def __init__(self, input_dim: int = 50, hidden_dims: list = [256, 128, 64]):
+        if not TORCH_AVAILABLE:
+            raise ModelUnavailableError("PyTorch is not installed")
         super(MultiModalNeuralNetwork, self).__init__()
         
         # Feature extraction layers
@@ -81,7 +87,7 @@ class AIModelService:
     def _initialize_model(self):
         """Initialize or load pre-trained model"""
         if self.use_mock:
-            logger.warning("Torch not available. Using mock predictions.")
+            logger.warning("PyTorch unavailable; predictions require explicit development mock opt-in.")
             self.feature_names = [
                 'age', 'gender_encoded', 'education_years',
                 'mmse_score', 'moca_score', 'memory_score', 'attention_score', 'executive_function_score',
@@ -89,7 +95,7 @@ class AIModelService:
                 'apoe_e4_status',
                 'hippocampal_volume', 'cortical_thickness', 'ventricular_volume',
                 'white_matter_hyperintensities', 'brain_volume_total',
-                *[f'imaging_feature_{i}' for i in range(32)]
+                *[f'imaging_feature_{i}' for i in range(32)], 'padding_feature_0'
             ]
             return
         
@@ -100,14 +106,14 @@ class AIModelService:
             # Try to load pre-trained weights if available
             model_path = Path(settings.ENSEMBLE_MODEL_PATH)
             if model_path.exists():
-                self.model.load_state_dict(torch.load(model_path, map_location=self.device))
+                self.model.load_state_dict(torch.load(model_path, map_location=self.device, weights_only=True))
                 self.weights_loaded = True
                 logger.info(f"Loaded pre-trained model from {model_path}")
             else:
                 logger.warning(
                     f"No pre-trained model found at {model_path}. "
-                    "Predictions will come from a randomly-initialized network "
-                    "and must not be treated as clinically meaningful."
+                    "Predictions are unavailable until a checkpoint is loaded "
+                    "or development mocks are explicitly enabled."
                 )
             
             self.model.to(self.device)
@@ -127,13 +133,15 @@ class AIModelService:
                 'hippocampal_volume', 'cortical_thickness', 'ventricular_volume',
                 'white_matter_hyperintensities', 'brain_volume_total',
                 # Additional features (placeholder for imaging deep features)
-                *[f'imaging_feature_{i}' for i in range(32)]
+                *[f'imaging_feature_{i}' for i in range(32)], 'padding_feature_0'
             ]
             
         except Exception as e:
             logger.error(f"Error initializing model: {e}")
+            self.weights_loaded = False
+            self.model = None
             self.use_mock = True
-            logger.warning("Falling back to mock predictions.")
+            logger.warning("Model unavailable; inference requires a trained checkpoint.")
     
     def extract_features(self, patient_data: Dict) -> np.ndarray:
         """
@@ -175,11 +183,14 @@ class AIModelService:
         features.append(patient_data.get('brain_volume_total', 1100000) / 1500000.0)
         
         # Imaging deep features (from CNN - placeholder with zeros if not available)
-        imaging_features = patient_data.get('imaging_features', np.zeros(32))
-        if len(imaging_features) != 32:
-            imaging_features = np.zeros(32)
+        imaging_features = np.asarray(patient_data.get('imaging_features', np.zeros(32)), dtype=np.float32)
+        if imaging_features.shape != (32,) or not np.isfinite(imaging_features).all():
+            raise ValueError("imaging_features must contain 32 finite values")
         features.extend(imaging_features.tolist())
         
+        # The current network expects 50 inputs; training pads missing columns.
+        # Keep the final padding column explicit rather than sending a 49-vector.
+        features.append(0.0)
         return np.array(features, dtype=np.float32)
     
     def _determine_risk_level(self, risk_score: float) -> RiskLevel:
@@ -193,10 +204,9 @@ class AIModelService:
     
     def _calculate_confidence(self, probability: float) -> float:
         """
-        Calculate confidence score based on probability
-        Higher confidence when probability is close to 0 or 1
+        Return a heuristic score extremity, not calibrated clinical confidence.
         """
-        return 1.0 - 2.0 * abs(probability - 0.5)
+        return 2.0 * abs(probability - 0.5)
     
     def _calculate_feature_importance(self, features: np.ndarray, 
                                      alzheimer_prob: float, 
@@ -329,10 +339,18 @@ class AIModelService:
             "feature_importance": feature_importance,
             "attention_scores": attention_scores,
             "recommendations": recommendations,
-            "model_version": "1.0.0",
+            "model_version": "1.1.0",
             "model_name": "MultiModalNeuralNetwork",
             "weights_loaded": self.weights_loaded,
         }
+
+    def availability(self) -> str:
+        """Report runtime state without implying clinical validation."""
+        if self.weights_loaded and self.model is not None and not self.use_mock:
+            return "checkpoint_loaded"
+        if not self.weights_loaded and settings.ALLOW_MOCK_PREDICTIONS and settings.ENVIRONMENT in {"development", "test"}:
+            return "mock"
+        return "unavailable"
 
     async def predict(self, patient_data: Dict) -> Dict:
         """
@@ -345,16 +363,18 @@ class AIModelService:
             Dictionary with prediction results
         """
         try:
-            if self.use_mock:
-                # Mock predictions for development/testing
-                import random
+            state = self.availability()
+            if state == "unavailable":
+                raise ModelUnavailableError("A trained model checkpoint is required.")
+            if state == "mock":
+                # Explicitly opted-in development fixtures only.
                 age = patient_data.get('age', 65)
                 mmse = patient_data.get('mmse_score', 25) / 30.0
                 tau = patient_data.get('tau_protein', 200) / 800.0
                 
                 # Simple heuristic-based mock predictions
                 alzheimer_prob = max(0.1, min(0.9, (100 - age) / 100.0 + (1 - mmse) * 0.3 + tau * 0.2))
-                parkinson_prob = max(0.1, min(0.9, (100 - age) / 120.0 + random.uniform(-0.1, 0.1)))
+                parkinson_prob = max(0.1, min(0.9, (100 - age) / 120.0))
                 
                 alzheimer_risk_level = self._determine_risk_level(alzheimer_prob)
                 parkinson_risk_level = self._determine_risk_level(parkinson_prob)
@@ -391,17 +411,22 @@ class AIModelService:
                     'feature_importance': feature_importance,
                     'attention_scores': attention_scores,
                     'recommendations': recommendations,
-                    'model_version': '1.0.0-mock',
+                    'model_version': '1.1.0-mock',
                     'model_name': 'MockPredictionModel',
                     'weights_loaded': False,
                 }
+
+            if self.model is None or self.use_mock:
+                raise ModelUnavailableError("The trained model is unavailable.")
 
             # Limit concurrent inferences to avoid overload (config: MAX_CONCURRENT_PREDICTIONS)
             async with self._prediction_semaphore:
                 return await asyncio.to_thread(self._run_inference_sync, patient_data)
 
-        except Exception as e:
-            logger.error(f"Error during prediction: {e}")
+        except ModelUnavailableError:
+            raise
+        except Exception:
+            logger.exception("Prediction failed")
             raise
 
 

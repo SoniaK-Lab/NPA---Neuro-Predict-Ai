@@ -14,6 +14,14 @@ except ImportError:
     TORCH_AVAILABLE = False
 
 from app.services.ai_model_service import AIModelService, MultiModalNeuralNetwork
+from app.core.config import settings
+
+@pytest.fixture(autouse=True)
+def enable_development_mock(monkeypatch):
+    # Legacy prediction tests exercise the explicitly opted-in development mock.
+    monkeypatch.setattr(settings, "ENVIRONMENT", "test")
+    monkeypatch.setattr(settings, "ALLOW_MOCK_PREDICTIONS", True)
+
 from app.models.prediction import RiskLevel
 
 

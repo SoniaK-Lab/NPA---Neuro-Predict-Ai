@@ -3,7 +3,15 @@ Unit Tests for AI Model Service
 """
 import pytest
 import numpy as np
-from app.services.ai_model_service import AIModelService, MultiModalNeuralNetwork
+from app.services.ai_model_service import AIModelService, MultiModalNeuralNetwork, TORCH_AVAILABLE
+from app.core.config import settings
+
+@pytest.fixture(autouse=True)
+def enable_development_mock(monkeypatch):
+    # Legacy prediction tests exercise the explicitly opted-in development mock.
+    monkeypatch.setattr(settings, "ENVIRONMENT", "test")
+    monkeypatch.setattr(settings, "ALLOW_MOCK_PREDICTIONS", True)
+
 
 
 class TestAIModelService:
@@ -143,6 +151,7 @@ class TestAIModelService:
         assert len(importance) <= 10  # Top 10 features
 
 
+@pytest.mark.skipif(not TORCH_AVAILABLE, reason="PyTorch is not installed")
 class TestMultiModalNeuralNetwork:
     """Tests for MultiModalNeuralNetwork model"""
     

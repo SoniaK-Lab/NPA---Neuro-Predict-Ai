@@ -112,6 +112,9 @@ class Settings(BaseSettings):
     PARKINSON_MODEL_PATH: str = "models/parkinson_model.pth"
     ENSEMBLE_MODEL_PATH: str = "models/ensemble_model.pth"
     
+    # Mock scores are opt-in and never available in staging or production.
+    ALLOW_MOCK_PREDICTIONS: bool = False
+
     # Model Configuration
     MODEL_CONFIDENCE_THRESHOLD: float = 0.75
     BATCH_SIZE: int = 32

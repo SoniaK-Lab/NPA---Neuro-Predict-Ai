@@ -620,12 +620,14 @@ async def get_system_health(
     )
     predictions_last_hour = result.scalar() or 0
     
+    model_state = ai_model_service.availability()
     return {
-        "status": "healthy" if db_status == "healthy" else "degraded",
+        "status": "healthy" if db_status == "healthy" and model_state == "checkpoint_loaded" else "degraded",
         "services": {
             "database": db_status,
             "redis": redis_status,
-            "ai_service": "healthy"  # Would check actual service
+            "ai_service": "healthy" if model_state == "checkpoint_loaded" else "degraded",
+            "model_state": model_state
         },
         "metrics": {
             "total_patients": total_patients,
