@@ -24,3 +24,15 @@ The dashboard contains synthetic data only. Do not embed identifiable patient in
 ## Local CSV import
 
 Use the local import page to load up to 10,000 pseudonymized records (2 MB maximum) per file. The browser validates required columns, dates, numeric values and unique identifiers. Download a sample from the same page. Imported data stays in page memory, is cleared on refresh, and is never sent to the Worker. CSV export can contain local records, so store exported files securely. Do not use direct patient identifiers.
+
+## Real voice dataset
+
+The separate voice view uses the UCI Parkinsons dataset, Little (2007), DOI
+https://doi.org/10.24432/C59C74, licensed CC BY 4.0.
+The official archive is https://archive.ics.uci.edu/static/public/174/parkinsons.zip .
+The dashboard selects acoustic features and replaces source names with sequential
+subject and recording codes. Run `python3 build_voice.py parkinsons.zip` to
+recreate voice.js from the checksum-verified archive. UCI describes 31 people;
+the downloaded file contains 32 distinct subject codes across 195 recordings.
+These data are separate from synthetic clinical records. Repeated recordings
+must not be treated as independent participants for model evaluation.

@@ -41,7 +41,7 @@ const records = window.NP_DATA.map((row,index) =>
 let nextIndex = records.length;
 const format = value => new Intl.NumberFormat("fa-IR").format(value);
 const decimal = value => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 }).format(value);
-const viewNames = { overview: "نمای کلی", patients: "بیماران", analytics: "تحلیل داده‌ها", model: "وضعیت مدل", quality: "کیفیت داده", import: "ورود داده محلی" };
+const viewNames = { overview: "نمای کلی", patients: "بیماران", analytics: "تحلیل داده‌ها", model: "وضعیت مدل", quality: "کیفیت داده", import: "ورود داده محلی", voice: "داده واقعی صوت" };
 let view = "overview";
 let search = "";
 let filter = "all";
@@ -284,6 +284,56 @@ function distributionPanel() {
     stats + '</tbody></table></div><p class="sub">بازه‌های نمودار بر اساس کمینه و بیشینه جمعیت انتخاب‌شده ساخته می‌شوند.</p></section>';
 }
 
+let voiceStatus = "all";
+let voicePage = 0;
+const voiceDecimal = n => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 4 }).format(n);
+function exportVoice() {
+  const rows = window.NP_VOICE.filter(r => voiceStatus === "all" || r.status === Number(voiceStatus));
+  const csv = ["subject,recording,status,fo_hz,jitter_pct,shimmer,hnr_db,rpde,ppe,source",
+    ...rows.map(r => [r.subject,r.recording,r.status,r.fo,r.jitter,r.shimmer,r.hnr,r.rpde,r.ppe,
+      "UCI Parkinsons Little 2007 DOI 10.24432/C59C74 CC BY 4.0"].join(","))].join("\n");
+  const url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  const a = document.createElement("a"); a.href = url; a.download = "uci-parkinsons-voice.csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function voicePanel() {
+  const all = window.NP_VOICE;
+  const filtered = all.filter(r => voiceStatus === "all" || r.status === Number(voiceStatus));
+  const size = 15, pages = Math.max(1, Math.ceil(filtered.length / size));
+  voicePage = Math.min(voicePage, pages-1);
+  const rows = filtered.slice(voicePage*size, (voicePage+1)*size);
+  const subjects = new Set(all.map(r => r.subject)).size;
+  const groupStats = [0,1].map(status => {
+    const group = all.filter(r => r.status === status);
+    const mean = key => voiceDecimal(group.reduce((sum,r) => sum+r[key],0)/group.length);
+    return '<tr><td>' + (status ? "پارکینسون" : "کنترل") + '</td><td>' + format(group.length) +
+      '</td><td>' + mean("jitter") + '</td><td>' + mean("hnr") + '</td></tr>';
+  }).join("");
+  return heading("داده واقعی صوت", "اندازه‌گیری‌های صوتی مجموعه Parkinsons از مخزن UCI", '<button class="secondary" id="export-voice">' + icon("download") + 'خروجی CSV</button>') +
+    '<div class="notice">این مجموعه مستقل از پرونده‌های مصنوعی است. هر ردیف یک ضبط صوت است و هر فرد چند ضبط دارد.</div>' +
+    '<section class="metrics">' +
+    metric("ضبط‌های صوتی", all.length, "رکورد مشاهده‌شده", "activity", "#e5f5f2", "#087477") +
+    metric("کدهای افراد", subjects, "کد یکتای موجود در فایل", "users", "#eaf0fc", "#4364a8") +
+    '</section><section class="panel"><h2>خلاصه گروه‌ها</h2><p class="sub">میانگین‌ها بر اساس ضبط محاسبه شده‌اند.</p>' +
+    '<div class="table-scroll"><table><thead><tr><th>گروه</th><th>ضبط</th><th>Jitter (%)</th><th>HNR (dB)</th></tr></thead><tbody>' +
+    groupStats + '</tbody></table></div></section>' +
+    '<section class="panel table-panel voice-table"><div class="table-header"><div><h2>رکوردهای صوتی</h2><p class="sub">شناسه‌ها برای نمایش بازشماری شده‌اند.</p></div>' +
+    '<select id="voice-status" class="select" aria-label="گروه صوتی">' +
+    [["all","همه"],["0","کنترل"],["1","پارکینسون"]].map(([v,t]) => '<option value="' + v + '"' +
+      (voiceStatus === v ? ' selected' : '') + '>' + t + '</option>').join("") + '</select></div>' +
+    '<div class="table-scroll"><table><thead><tr><th>ضبط</th><th>فرد</th><th>گروه</th><th>Fo (Hz)</th><th>Jitter (%)</th><th>Shimmer</th><th>HNR (dB)</th><th>PPE</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td>' + r.recording + '</td><td>' + r.subject + '</td><td>' + (r.status ? "پارکینسون" : "کنترل") +
+      '</td><td>' + voiceDecimal(r.fo) + '</td><td>' + voiceDecimal(r.jitter) + '</td><td>' + voiceDecimal(r.shimmer) +
+      '</td><td>' + voiceDecimal(r.hnr) + '</td><td>' + voiceDecimal(r.ppe) + '</td></tr>').join("") +
+    '</tbody></table></div><div class="table-footer"><span>' + format(filtered.length) + ' ضبط</span><div class="pager">' +
+    '<button data-voice-page="-1"' + (voicePage === 0 ? ' disabled' : '') + '>قبلی</button>' +
+    '<button data-voice-page="1"' + (voicePage === pages-1 ? ' disabled' : '') + '>بعدی</button></div></div></section>' +
+    '<section class="panel voice-table"><h2>منبع و مجوز</h2><p dir="ltr">Little, M. (2007). Parkinsons [Dataset]. UCI Machine Learning Repository. ' +
+    '<a href="https://doi.org/10.24432/C59C74" target="_blank" rel="noopener noreferrer">doi:10.24432/C59C74</a> · ' +
+    '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>' +
+    '<p class="sub">ویژگی‌ها انتخاب و شناسه‌ها بازشماری شده‌اند. صفحه UCI تعداد افراد را ۳۱ اعلام می‌کند؛ فایل شامل ۳۲ کد متمایز است.</p></section>';
+}
+
 function importPanel() {
   const localCount = records.filter(r => r.source === "local").length;
   return heading("ورود داده محلی", "فایل CSV فقط در حافظه همین صفحه پردازش می‌شود.") +
@@ -338,12 +388,15 @@ function render() {
   });
   if (view === "overview") {
     content.innerHTML = heading("داشبورد بالینی", "نمایی از جمعیت بیماران و روند مراجعات در مجموعه پژوهشی", exportButton()) +
+      '<div class="notice voice-callout">مجموعه واقعی صوت پارکینسون نیز در بخش مستقل موجود است. <button class="secondary" data-view="voice">مشاهده داده صوت</button></div>' +
       cohortControls() + metrics() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + tablePanel();
   } else if (view === "patients") {
     content.innerHTML = heading("مدیریت بیماران", "جست‌وجو و مشاهده پرونده‌های جمعیت انتخاب‌شده", exportButton()) + cohortControls() + tablePanel();
   } else if (view === "analytics") {
     content.innerHTML = heading("تحلیل داده‌ها", "تحلیل توصیفی گروه‌های پژوهشی", exportButton()) +
       cohortControls() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + analysisPanel() + distributionPanel();
+  } else if (view === "voice") {
+    content.innerHTML = voicePanel();
   } else if (view === "import") {
     content.innerHTML = importPanel();
   } else if (view === "quality") {
@@ -404,9 +457,12 @@ document.addEventListener("click", event => {
   if (nav) { location.hash = nav.dataset.view; return; }
   const detail = event.target.closest("[data-detail]");
   if (detail) { showDetail(Number(detail.dataset.detail)); return; }
+  const voicePager = event.target.closest("[data-voice-page]");
+  if (voicePager) { voicePage += Number(voicePager.dataset.voicePage); render(); return; }
   const pager = event.target.closest("[data-page]");
   if (pager) { page += Number(pager.dataset.page); renderTable(); return; }
   if (event.target.closest("#reset-cohort")) { cohortGender = "all"; cohortYear = "all"; cohortSource = "all"; page = 0; render(); return; }
+  if (event.target.closest("#export-voice")) { exportVoice(); return; }
   if (event.target.closest("#sample-csv")) {
     const sample = window.NP_IMPORT.fields.join(",") + "\nEXAMPLE_001,1960-05-10,female,2024-06-10,Normal,28,27,680,165,100,4000,2.55\n";
     const url = URL.createObjectURL(new Blob([sample], {type:"text/csv;charset=utf-8"}));
@@ -424,6 +480,7 @@ document.addEventListener("input", event => {
   if (event.target.id === "search") { search = event.target.value; page = 0; renderTable(); }
 });
 document.addEventListener("change", event => {
+  if (event.target.id === "voice-status") { voiceStatus = event.target.value; voicePage = 0; render(); }
   if (event.target.id === "local-file" && event.target.files[0]) { importFile(event.target.files[0]); return; }
   if (event.target.id === "cohort-gender") { cohortGender = event.target.value; page = 0; render(); }
   if (event.target.id === "cohort-source") { cohortSource = event.target.value; page = 0; render(); }
