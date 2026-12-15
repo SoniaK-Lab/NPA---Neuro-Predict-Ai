@@ -10,7 +10,7 @@ icon_url = "data:image/svg+xml," + quote(brand, safe="")
 html = html.replace('href="./brand.svg"', 'href="' + icon_url + '"')
 html = html.replace('<img src="./brand.svg" alt="" width="44" height="44">', brand)
 scripts = []
-for name in ("data.js", "synthetic.js", "app.js"):
+for name in ("data.js", "synthetic.js", "import.js", "app.js"):
     html = html.replace(f'  <script defer src="./{name}"></script>\n', '')
     source = (p / name).read_text().replace("</script", "<\\/script")
     scripts.append("<script>\n" + source + "\n</script>")

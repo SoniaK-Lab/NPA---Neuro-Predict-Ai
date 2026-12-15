@@ -20,3 +20,7 @@ Open `neuropredict-dashboard.html` directly for offline use. The additional reco
 Authenticate with `npx wrangler login`, then run `npm run build` and `npm run deploy` from this directory. The configured Worker name is `neuropredict-dashboard`. Deploying updates that Worker in the authenticated account.
 
 The dashboard contains synthetic data only. Do not embed identifiable patient information in the public bundle.
+
+## Local CSV import
+
+Use the local import page to load up to 10,000 pseudonymized records (2 MB maximum) per file. The browser validates required columns, dates, numeric values and unique identifiers. Download a sample from the same page. Imported data stays in page memory, is cleared on refresh, and is never sent to the Worker. CSV export can contain local records, so store exported files securely. Do not use direct patient identifiers.

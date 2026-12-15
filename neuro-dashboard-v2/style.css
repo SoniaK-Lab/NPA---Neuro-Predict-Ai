@@ -30,3 +30,6 @@ dialog{border:1px solid var(--line);border-radius:17px;padding:24px;width:min(44
 .hist-track i{display:block;height:100%}
 .distribution .table-scroll{margin-top:14px}
 @media(max-width:600px){.hist-row{grid-template-columns:78px minmax(0,1fr) 30px;gap:5px;font-size:11px}}
+
+.file-label{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px 0}
+.csv-fields{overflow-wrap:anywhere;background:#edf3f6;padding:12px;border-radius:8px;font:13px monospace;text-align:left}

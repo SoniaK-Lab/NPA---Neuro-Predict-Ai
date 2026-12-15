@@ -40,6 +40,9 @@ dialog{border:1px solid var(--line);border-radius:17px;padding:24px;width:min(44
 .distribution .table-scroll{margin-top:14px}
 @media(max-width:600px){.hist-row{grid-template-columns:78px minmax(0,1fr) 30px;gap:5px;font-size:11px}}
 
+.file-label{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px 0}
+.csv-fields{overflow-wrap:anywhere;background:#edf3f6;padding:12px;border-radius:8px;font:13px monospace;text-align:left}
+
 </style>
 </head>
 <body>
@@ -67,17 +70,18 @@ dialog{border:1px solid var(--line);border-radius:17px;padding:24px;width:min(44
         <button class="nav" data-view="patients"><span data-icon="users"></span>بیماران</button>
         <button class="nav" data-view="analytics"><span data-icon="chart"></span>تحلیل داده‌ها</button>
         <button class="nav" data-view="quality"><span data-icon="shield"></span>کیفیت داده</button>
+        <button class="nav" data-view="import"><span data-icon="download"></span>ورود داده محلی</button>
         <button class="nav" data-view="model"><span data-icon="brain"></span>وضعیت مدل</button>
       </nav>
       <div class="side-bottom">
-        <div class="side-card"><span class="side-icon" data-icon="shield"></span><strong>محیط پژوهشی</strong><p>داده‌های این داشبورد کاملاً مصنوعی هستند.</p></div>
-        <div class="side-footer" dir="ltr">NeuroPredict-AI <span>v1.3</span></div>
+        <div class="side-card"><span class="side-icon" data-icon="shield"></span><strong>محیط پژوهشی</strong><p>داده‌های پیش‌فرض مصنوعی هستند. ورود فایل فقط در مرورگر انجام می‌شود.</p></div>
+        <div class="side-footer" dir="ltr">NeuroPredict-AI <span>v1.4</span></div>
       </div>
     </aside>
     <main>
       <header class="topbar"><div class="breadcrumb"><span data-icon="layers"></span><span>فضای کاری</span><i>/</i><b id="crumb">نمای کلی</b></div><div class="top-right"><span class="live"><i></i> محیط آزمایشی</span><div class="avatar" aria-label="پژوهشگر">NP</div></div></header>
       <div class="content" id="content"></div>
-      <footer class="footer">NeuroPredict-AI <span>·</span> داشبورد پژوهشی با داده‌های مصنوعی</footer>
+      <footer class="footer">NeuroPredict-AI <span>·</span> داشبورد پژوهشی با پردازش محلی</footer>
     </main>
   </div>
   <dialog id="detail"><div id="detail-content"></div></dialog>
@@ -5137,6 +5141,72 @@ window.NP_DATA = window.NP_DATA.concat(window.NP_GENERATE());
 <script>
 "use strict";
 
+// Parse locally. Only the documented columns are retained.
+window.NP_IMPORT = (() => {
+  const fields = ["patient_id","date_of_birth","gender","visit_date","diagnosis","mmse_score","moca_score",
+    "amyloid_beta","tau_protein","dopamine_level","hippocampal_volume","cortical_thickness"];
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], cell = "", quoted = false, closed = false;
+    text = text.replace(/^\uFEFF/, "");
+    const finishCell = () => { row.push(cell); cell = ""; closed = false; };
+    const finishRow = () => { finishCell(); if (row.some(v => v !== "")) rows.push(row); row = []; };
+    for (let i=0; i<text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"') {
+          if (text[i+1] === '"') { cell += '"'; i++; }
+          else { quoted = false; closed = true; }
+        } else cell += c;
+      } else if (c === '"' && !cell && !closed) quoted = true;
+      else if (c === ',') finishCell();
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i+1] === '\n') i++;
+        finishRow();
+      } else {
+        if (closed || c === '"') throw new Error("ساختار نقل‌قول CSV نامعتبر است.");
+        cell += c;
+      }
+    }
+    if (quoted) throw new Error("نقل‌قول CSV بسته نشده است.");
+    if (cell || row.length || closed) finishRow();
+    return rows;
+  }
+  function validDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const d = new Date(value + "T00:00:00Z");
+    return Number.isFinite(d.getTime()) && d.toISOString().slice(0,10) === value;
+  }
+  function parse(text, existingIds = new Set()) {
+    const rows = parseCSV(text);
+    if (rows.length < 2 || rows.length > 10001) throw new Error("فایل باید بین ۱ تا ۱۰٬۰۰۰ رکورد داشته باشد.");
+    const header = rows[0].map(v => v.trim());
+    if (new Set(header).size !== header.length || fields.some(f => !header.includes(f)))
+      throw new Error("ستون‌های الزامی CSV کامل یا یکتا نیستند.");
+    const positions = fields.map(f => header.indexOf(f));
+    const ids = new Set(existingIds);
+    return rows.slice(1).map((row, i) => {
+      const fail = () => { throw new Error("رکورد " + (i+1) + " نامعتبر یا دارای شناسه تکراری است."); };
+      if (row.length !== header.length) fail();
+      const v = positions.map(p => row[p].trim());
+      const [id,birth,gender,visit,diagnosis] = v;
+      const date = visit.slice(0,10);
+      if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/.test(id) || ids.has(id) || !validDate(birth) || !validDate(date) ||
+          !(visit === date || /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(visit)) ||
+          date < birth || !["female","male"].includes(gender) || !["Normal","Alzheimer","Parkinson"].includes(diagnosis)) fail();
+      const numbers = v.slice(5).map(x => x === "" ? NaN : Number(x));
+      if (numbers.some(x => !Number.isFinite(x) || x < 0 || x > 1e9) || numbers[0] > 30 || numbers[1] > 30) fail();
+      ids.add(id);
+      return [id,birth,gender,visit === date ? date + "T00:00:00" : visit,diagnosis,...numbers];
+    });
+  }
+  return { parse, fields };
+})();
+
+</script>
+<script>
+"use strict";
+
 const icons = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M17 4a4 4 0 0 1 0 8m4 9v-2a4 4 0 0 0-3-3.87"/>',
@@ -5164,16 +5234,21 @@ const cohorts = {
   Parkinson: { title: "پارکینسون", color: "#e0a74c", tint: "#fff3de", accent: "#996519" }
 };
 const labels = ["Normal", "Alzheimer", "Parkinson"];
-const records = window.NP_DATA.map((row, index) => ({
-  id: row[0], birth: row[1], gender: row[2], visit: row[3], diagnosis: row[4],
-  mmse: Number(row[5]), moca: Number(row[6]), amyloid: Number(row[7]),
-  tau: Number(row[8]), dopamine: Number(row[9]), hippocampus: Number(row[10]),
-  thickness: Number(row[11]), index
-})).sort((a, b) => b.visit.localeCompare(a.visit) || a.id.localeCompare(b.id));
-const counts = Object.fromEntries(labels.map(label => [label, records.filter(r => r.diagnosis === label).length]));
+function makeRecord(row, index, source) {
+  return {
+    id: row[0], birth: row[1], gender: row[2], visit: row[3], diagnosis: row[4],
+    mmse: Number(row[5]), moca: Number(row[6]), amyloid: Number(row[7]),
+    tau: Number(row[8]), dopamine: Number(row[9]), hippocampus: Number(row[10]),
+    thickness: Number(row[11]), index, source
+  };
+}
+const byVisit = (a,b) => b.visit.localeCompare(a.visit) || a.id.localeCompare(b.id);
+const records = window.NP_DATA.map((row,index) =>
+  makeRecord(row,index,row[0].startsWith("SYN_GEN_") ? "generated" : "base")).sort(byVisit);
+let nextIndex = records.length;
 const format = value => new Intl.NumberFormat("fa-IR").format(value);
 const decimal = value => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 }).format(value);
-const viewNames = { overview: "نمای کلی", patients: "بیماران", analytics: "تحلیل داده‌ها", model: "وضعیت مدل", quality: "کیفیت داده" };
+const viewNames = { overview: "نمای کلی", patients: "بیماران", analytics: "تحلیل داده‌ها", model: "وضعیت مدل", quality: "کیفیت داده", import: "ورود داده محلی" };
 let view = "overview";
 let search = "";
 let filter = "all";
@@ -5191,7 +5266,7 @@ const measures = {
 function activeRecords() {
   return records.filter(r => (cohortGender === "all" || r.gender === cohortGender) &&
     (cohortYear === "all" || r.visit.slice(0, 4) === cohortYear) &&
-    (cohortSource === "all" || (cohortSource === "generated") === r.id.startsWith("SYN_GEN_")));
+    (cohortSource === "all" || cohortSource === r.source));
 }
 function currentCounts() {
   const group = activeRecords();
@@ -5208,7 +5283,7 @@ function cohortControls() {
     '</select></label><label>سال مراجعه <select class="select" id="cohort-year"><option value="all">همه سال‌ها</option>' +
     years.map(y => '<option value="' + y + '"' + (cohortYear === y ? ' selected' : '') + '>' + y + '</option>').join("") +
     '</select></label><label>منبع <select class="select" id="cohort-source">' +
-    [["all","همه"],["base","پایه"],["generated","تولیدشده"]].map(([v,t]) => '<option value="' + v + '"' +
+    [["all","همه"],["base","پایه"],["generated","تولیدشده"],["local","فایل محلی"]].map(([v,t]) => '<option value="' + v + '"' +
       (cohortSource === v ? ' selected' : '') + '>' + t + '</option>').join("") +
     '</select></label><button class="secondary" id="reset-cohort">پاک کردن فیلترها</button>' +
     '<span class="sub" role="status">' + format(activeRecords().length) + ' رکورد</span></section>';
@@ -5324,7 +5399,7 @@ function filteredRecords() {
 
 function tablePanel() {
   return '<section class="panel table-panel"><div class="table-header"><div><h2>' + (view === "overview" ? "آخرین بیماران" : "فهرست بیماران") +
-    '</h2><p class="sub">پرونده‌های مصنوعی و اطلاعات شناختی</p></div><div class="table-controls">' +
+    '</h2><p class="sub">پرونده‌ها و اطلاعات شناختی جمعیت انتخاب‌شده</p></div><div class="table-controls">' +
     '<label class="search">' + icon("search") + '<input id="search" placeholder="جست‌وجوی شناسه" aria-label="جست‌وجوی شناسه بیمار" value=""></label>' +
     '<select id="filter" class="select" aria-label="گروه تشخیصی"><option value="all">همه گروه‌ها</option>' +
     labels.map(label => '<option value="' + label + '">' + cohorts[label].title + '</option>').join("") +
@@ -5416,6 +5491,34 @@ function distributionPanel() {
     stats + '</tbody></table></div><p class="sub">بازه‌های نمودار بر اساس کمینه و بیشینه جمعیت انتخاب‌شده ساخته می‌شوند.</p></section>';
 }
 
+function importPanel() {
+  const localCount = records.filter(r => r.source === "local").length;
+  return heading("ورود داده محلی", "فایل CSV فقط در حافظه همین صفحه پردازش می‌شود.") +
+    '<section class="panel"><div class="notice">پیش از ورود، نام، شماره پرونده و سایر شناسه‌های شخصی را حذف کنید. از شناسه مستعار استفاده کنید. با بستن یا تازه‌سازی صفحه، داده واردشده حذف می‌شود.</div>' +
+    '<p class="sub">قالب CSV باید ستون‌های زیر را داشته باشد. تاریخ‌ها به صورت YYYY-MM-DD و گروه‌ها به صورت Normal، Alzheimer یا Parkinson باشند. جنسیت female یا male باشد.</p>' +
+    '<p class="csv-fields" dir="ltr">' + window.NP_IMPORT.fields.join(", ") + '</p>' +
+    '<button class="secondary" id="sample-csv">دریافت نمونه CSV</button>' +
+    '<label class="file-label">انتخاب فایل CSV <input id="local-file" type="file" accept=".csv,text/csv"></label>' +
+    '<p id="import-status" role="status" class="sub"></p><p class="sub">رکوردهای محلی ' + format(localCount) + '</p>' +
+    '<button class="secondary" id="clear-local"' + (localCount ? '' : ' disabled') + '>حذف داده‌های محلی از حافظه</button></section>';
+}
+async function importFile(file) {
+  const status = document.getElementById("import-status");
+  if (!file || !status) return;
+  if (file.size > 2 * 1024 * 1024) { status.textContent = "حداکثر حجم فایل ۲ مگابایت است."; return; }
+  try {
+    const text = await file.text();
+    const rows = window.NP_IMPORT.parse(text, new Set(records.map(r => r.id)));
+    rows.forEach(row => records.push(makeRecord(row,nextIndex++,"local")));
+    records.sort(byVisit);
+    cohortSource = "local"; page = 0;
+    render();
+    const updated = document.getElementById("import-status");
+    if (updated) updated.textContent = format(rows.length) + " رکورد در حافظه مرورگر اضافه شد.";
+  } catch (error) {
+    status.textContent = error.message || "خواندن فایل ممکن نشد.";
+  }
+}
 function qualityPanel() {
   const group = activeRecords();
   const idCounts = new Map();
@@ -5428,7 +5531,7 @@ function qualityPanel() {
     ["نشانگر زیستی نامعتبر", r => [r.amyloid,r.tau,r.dopamine,r.hippocampus,r.thickness].some(v => !Number.isFinite(v) || v < 0)]
   ];
   const results = checks.map(([title,test]) => [title, group.filter(test).length]);
-  return heading("کیفیت داده", "بررسی ساختاری رکوردهای مصنوعی در جمعیت انتخاب‌شده") +
+  return heading("کیفیت داده", "بررسی ساختاری رکوردهای جمعیت انتخاب‌شده") +
     cohortControls() + '<section class="panel"><h2>نتیجه بررسی‌ها</h2><p class="sub">هر رکورد ممکن است در چند بررسی خطا داشته باشد.</p>' +
     results.map(([title,n]) => '<div class="quality-row"><span>' + title + '</span><b class="' + (n ? 'quality-warn' : 'quality-ok') + '">' + format(n) + ' مورد</b></div>').join("") +
     '<p class="sub">این بررسی‌ها اعتبار بالینی یا صحت تشخیص را تأیید نمی‌کنند.</p></section>';
@@ -5444,21 +5547,24 @@ function render() {
     content.innerHTML = heading("داشبورد بالینی", "نمایی از جمعیت بیماران و روند مراجعات در مجموعه پژوهشی", exportButton()) +
       cohortControls() + metrics() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + tablePanel();
   } else if (view === "patients") {
-    content.innerHTML = heading("مدیریت بیماران", "جست‌وجو و مشاهده پرونده‌های مصنوعی", exportButton()) + cohortControls() + tablePanel();
+    content.innerHTML = heading("مدیریت بیماران", "جست‌وجو و مشاهده پرونده‌های جمعیت انتخاب‌شده", exportButton()) + cohortControls() + tablePanel();
   } else if (view === "analytics") {
     content.innerHTML = heading("تحلیل داده‌ها", "تحلیل توصیفی گروه‌های پژوهشی", exportButton()) +
       cohortControls() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + analysisPanel() + distributionPanel();
+  } else if (view === "import") {
+    content.innerHTML = importPanel();
   } else if (view === "quality") {
     content.innerHTML = qualityPanel();
   } else {
     content.innerHTML = heading("وضعیت مدل", "اطلاعات مربوط به محیط پژوهشی") +
-      '<div class="notice">این داشبورد به مدل بالینی متصل نیست. نتایج نمایش‌داده‌شده از داده‌های مصنوعی محاسبه می‌شوند.</div>' +
+      '<div class="notice">این داشبورد به مدل بالینی متصل نیست. نتایج نمایش‌داده‌شده از داده‌های جمعیت انتخاب‌شده محاسبه می‌شوند.</div>' +
       '<section class="info-grid"><article class="panel"><h2>وضعیت استنتاج</h2><dl><div><dt>مدل فعال</dt><dd>ثبت نشده</dd></div>' +
       '<div><dt>استنتاج بالینی</dt><dd>غیرفعال</dd></div><div><dt>اعتبارسنجی بالینی</dt><dd>انجام نشده</dd></div></dl></article>' +
-      '<article class="panel"><h2>منبع داده</h2><dl><div><dt>نوع داده</dt><dd>مصنوعی</dd></div><div><dt>تعداد رکورد</dt><dd>' +
+      '<article class="panel"><h2>منبع داده</h2><dl><div><dt>نوع داده</dt><dd>مصنوعی و فایل محلی</dd></div><div><dt>تعداد رکورد</dt><dd>' +
       format(records.length) + '</dd></div><div><dt>داده پایه</dt><dd>' +
       format(window.NP_BASE_COUNT) + '</dd></div><div><dt>داده تولیدشده</dt><dd>' +
-      format(records.length - window.NP_BASE_COUNT) + '</dd></div><div><dt>گروه‌ها</dt><dd>۳</dd></div></dl></article></section>';
+      format(records.filter(r => r.source === "generated").length) + '</dd></div><div><dt>فایل محلی</dt><dd>' +
+      format(records.filter(r => r.source === "local").length) + '</dd></div><div><dt>گروه‌ها</dt><dd>۳</dd></div></dl></article></section>';
   }
   const filterEl = document.getElementById("filter");
   if (filterEl) {
@@ -5486,12 +5592,12 @@ function showDetail(index) {
 function exportCSV() {
   const list = view === "patients" || view === "overview" ? filteredRecords() : activeRecords();
   const rows = [["patient_id","date_of_birth","gender","visit_date","diagnosis","mmse_score","moca_score","amyloid_beta","tau_protein","dopamine_level","hippocampal_volume","cortical_thickness","data_source"]];
-  list.forEach(r => rows.push([r.id,r.birth,r.gender,r.visit,r.diagnosis,r.mmse,r.moca,r.amyloid,r.tau,r.dopamine,r.hippocampus,r.thickness,r.id.startsWith("SYN_GEN_") ? "Synthetic generated v1" : "Synthetic base"]));
+  list.forEach(r => rows.push([r.id,r.birth,r.gender,r.visit,r.diagnosis,r.mmse,r.moca,r.amyloid,r.tau,r.dopamine,r.hippocampus,r.thickness,r.source === "local" ? "Local file" : r.source === "generated" ? "Synthetic generated v1" : "Synthetic base"]));
   const csv = rows.map(row => row.map(value => '"' + String(value).replaceAll('"','""') + '"').join(",")).join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "neuropredict-synthetic.csv";
+  link.download = "neuropredict-selection.csv";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   const toast = document.getElementById("toast");
@@ -5508,6 +5614,16 @@ document.addEventListener("click", event => {
   const pager = event.target.closest("[data-page]");
   if (pager) { page += Number(pager.dataset.page); renderTable(); return; }
   if (event.target.closest("#reset-cohort")) { cohortGender = "all"; cohortYear = "all"; cohortSource = "all"; page = 0; render(); return; }
+  if (event.target.closest("#sample-csv")) {
+    const sample = window.NP_IMPORT.fields.join(",") + "\nEXAMPLE_001,1960-05-10,female,2024-06-10,Normal,28,27,680,165,100,4000,2.55\n";
+    const url = URL.createObjectURL(new Blob([sample], {type:"text/csv;charset=utf-8"}));
+    const a = document.createElement("a"); a.href = url; a.download = "neuropredict-template.csv"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000); return;
+  }
+  if (event.target.closest("#clear-local")) {
+    for (let i = records.length-1; i >= 0; i--) if (records[i].source === "local") records.splice(i,1);
+    cohortSource = "all"; page = 0; render(); return;
+  }
   if (event.target.closest("#close-detail")) dialog.close();
   if (event.target.closest("#export")) exportCSV();
 });
@@ -5515,6 +5631,7 @@ document.addEventListener("input", event => {
   if (event.target.id === "search") { search = event.target.value; page = 0; renderTable(); }
 });
 document.addEventListener("change", event => {
+  if (event.target.id === "local-file" && event.target.files[0]) { importFile(event.target.files[0]); return; }
   if (event.target.id === "cohort-gender") { cohortGender = event.target.value; page = 0; render(); }
   if (event.target.id === "cohort-source") { cohortSource = event.target.value; page = 0; render(); }
   if (event.target.id === "cohort-year") { cohortYear = event.target.value; page = 0; render(); }
