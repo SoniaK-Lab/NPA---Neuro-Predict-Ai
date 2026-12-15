@@ -41,7 +41,7 @@ const records = window.NP_DATA.map((row,index) =>
 let nextIndex = records.length;
 const format = value => new Intl.NumberFormat("fa-IR").format(value);
 const decimal = value => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 }).format(value);
-const viewNames = { overview: "نمای کلی", patients: "بیماران", analytics: "تحلیل داده‌ها", model: "وضعیت مدل", quality: "کیفیت داده", import: "ورود داده محلی", voice: "داده واقعی صوت" };
+const viewNames = { overview: "نمای کلی", patients: "بیماران", analytics: "تحلیل داده‌ها", model: "وضعیت مدل", quality: "کیفیت داده", import: "ورود داده محلی", voice: "داده واقعی صوت", mri: "MRI واقعی" };
 let view = "overview";
 let search = "";
 let filter = "all";
@@ -284,6 +284,22 @@ function distributionPanel() {
     stats + '</tbody></table></div><p class="sub">بازه‌های نمودار بر اساس کمینه و بیشینه جمعیت انتخاب‌شده ساخته می‌شوند.</p></section>';
 }
 
+function mriPanel() {
+  const m = window.NP_MRI;
+  return heading("MRI واقعی", "نمونه تصویربرداری ساختاری T1 از OpenNeuro") +
+    '<div class="notice">این نمونه برچسب آلزایمر یا پارکینسون ندارد و برای نمایش قالب تصویربرداری است.</div>' +
+    '<section class="info-grid"><article class="panel"><h2>برش نمایشی</h2>' +
+    '<img class="mri-preview" alt="برش خاکستری از MRI واقعی T1" src="' + m.preview + '">' +
+    '<p class="sub">برش ' + format(m.slice_index) + ' در فضای وکسل بازجهت‌دهی‌شده. شدت و نسبت پیکسل‌ها برای نمایش تنظیم شده‌اند.</p></article>' +
+    '<article class="panel"><h2>مشخصات و منبع</h2><dl><div><dt>مجموعه</dt><dd>' + m.dataset +
+    '</dd></div><div><dt>ابعاد حجم</dt><dd dir="ltr">' + m.shape.join(" × ") +
+    '</dd></div><div><dt>اندازه وکسل (mm)</dt><dd dir="ltr">' + m.voxel_mm.join(" × ") +
+    '</dd></div><div><dt>مجوز</dt><dd>' + m.license + '</dd></div></dl>' +
+    '<p class="sub"><a href="https://doi.org/' + m.doi + '" target="_blank" rel="noopener noreferrer">صفحه مجموعه و استناد</a></p>' +
+    '<p class="sub"><a href="' + m.source_url + '" target="_blank" rel="noopener noreferrer">دریافت NIfTI از منبع اصلی</a></p>' +
+    '<p class="sub">نمونه اصلی با اسکریپت mri/fetch_mri.py در پروژه دریافت می‌شود.</p></article></section>';
+}
+
 let voiceStatus = "all";
 let voicePage = 0;
 const voiceDecimal = n => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 4 }).format(n);
@@ -388,13 +404,15 @@ function render() {
   });
   if (view === "overview") {
     content.innerHTML = heading("داشبورد بالینی", "نمایی از جمعیت بیماران و روند مراجعات در مجموعه پژوهشی", exportButton()) +
-      '<div class="notice voice-callout">مجموعه واقعی صوت پارکینسون نیز در بخش مستقل موجود است. <button class="secondary" data-view="voice">مشاهده داده صوت</button></div>' +
+      '<div class="notice voice-callout">داده‌های واقعی مستقل <button class="secondary" data-view="voice">صوت پارکینسون</button> <button class="secondary" data-view="mri">MRI ساختاری</button></div>' +
       cohortControls() + metrics() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + tablePanel();
   } else if (view === "patients") {
     content.innerHTML = heading("مدیریت بیماران", "جست‌وجو و مشاهده پرونده‌های جمعیت انتخاب‌شده", exportButton()) + cohortControls() + tablePanel();
   } else if (view === "analytics") {
     content.innerHTML = heading("تحلیل داده‌ها", "تحلیل توصیفی گروه‌های پژوهشی", exportButton()) +
       cohortControls() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + analysisPanel() + distributionPanel();
+  } else if (view === "mri") {
+    content.innerHTML = mriPanel();
   } else if (view === "voice") {
     content.innerHTML = voicePanel();
   } else if (view === "import") {
