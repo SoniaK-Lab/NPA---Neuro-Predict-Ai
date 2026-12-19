@@ -36,3 +36,12 @@ recreate voice.js from the checksum-verified archive. UCI describes 31 people;
 the downloaded file contains 32 distinct subject codes across 195 recordings.
 These data are separate from synthetic clinical records. Repeated recordings
 must not be treated as independent participants for model evaluation.
+
+## Real Parkinson's telemonitoring view (UPDRS)
+
+The "UPDRS واقعی" view shows per-patient summaries and a 30-day trend from the UCI Parkinsons
+Telemonitoring data (42 early-stage patients, 5,875 recordings; Tsanas et al. 2009; CC BY 4.0).
+`telemon.js` holds aggregates only, no row-level recordings. Recreate it with
+`python3 build_telemon.py` (reads `../data/real_public/parkinsons_telemonitoring/parkinsons_updrs.csv`).
+The CSV came from a GitHub mirror and has not been compared with the official UCI archive.
+Recordings are repeated measures: evaluate any model with patient-level splits.

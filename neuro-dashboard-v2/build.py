@@ -11,7 +11,7 @@ html = html.replace('href="./brand.svg"', 'href="' + icon_url + '"')
 for size in (44, 40):
     html = html.replace(f'<img src="./brand.svg" alt="" width="{size}" height="{size}">', brand)
 scripts = []
-for name in ("data.js", "synthetic.js", "voice.js", "mri-preview.js", "import.js", "app.js"):
+for name in ("data.js", "synthetic.js", "voice.js", "telemon.js", "mri-preview.js", "import.js", "app.js"):
     html = html.replace(f'  <script defer src="./{name}"></script>\n', '')
     source = (p / name).read_text().replace("</script", "<\\/script")
     scripts.append("<script>\n" + source + "\n</script>")
