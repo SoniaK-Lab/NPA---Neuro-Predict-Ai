@@ -1,0 +1,73 @@
+{
+  "status": "SYNTHETIC_PIPELINE_SMOKE_TEST_ONLY",
+  "seed": 20261219,
+  "warning": "All rows and labels are algorithmically generated. Metrics measure only recovery of the artificial data-generating pattern; they are not estimates of clinical performance and must not be used for diagnosis, screening, triage, treatment, or patient-care decisions.",
+  "tasks": {
+    "alzheimer_synthetic": {
+      "n_samples": 1600,
+      "n_features": 24,
+      "positive_rate": 0.45625,
+      "train_rows": 1200,
+      "holdout_rows": 400,
+      "candidate_metrics": {
+        "logistic_regression": {
+          "holdout_auc": 0.869140034277649,
+          "holdout_accuracy": 0.7925,
+          "holdout_balanced_accuracy": 0.7901250126020768,
+          "confusion_matrix_tn_fp_fn_tp": [
+            178,
+            40,
+            43,
+            139
+          ]
+        },
+        "extra_trees": {
+          "holdout_auc": 0.9657475551970964,
+          "holdout_accuracy": 0.9325,
+          "holdout_balanced_accuracy": 0.9308145982457909,
+          "confusion_matrix_tn_fp_fn_tp": [
+            207,
+            11,
+            16,
+            166
+          ]
+        }
+      },
+      "selected_for_smoke_test": "extra_trees",
+      "artifact": "models\\synthetic\\alzheimer_synthetic_model.joblib"
+    },
+    "parkinson_synthetic": {
+      "n_samples": 1600,
+      "n_features": 32,
+      "positive_rate": 0.498125,
+      "train_rows": 1200,
+      "holdout_rows": 400,
+      "candidate_metrics": {
+        "logistic_regression": {
+          "holdout_auc": 0.8918472961824045,
+          "holdout_accuracy": 0.7975,
+          "holdout_balanced_accuracy": 0.7974074351858796,
+          "confusion_matrix_tn_fp_fn_tp": [
+            164,
+            37,
+            44,
+            155
+          ]
+        },
+        "extra_trees": {
+          "holdout_auc": 0.9441986049651241,
+          "holdout_accuracy": 0.88,
+          "holdout_balanced_accuracy": 0.8799969999249981,
+          "confusion_matrix_tn_fp_fn_tp": [
+            177,
+            24,
+            24,
+            175
+          ]
+        }
+      },
+      "selected_for_smoke_test": "extra_trees",
+      "artifact": "models\\synthetic\\parkinson_synthetic_model.joblib"
+    }
+  }
+}
