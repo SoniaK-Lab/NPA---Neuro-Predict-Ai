@@ -100,7 +100,10 @@ def run_parkinsons(results):
 
 if __name__ == "__main__":
     results = {}
-    run_oasis(results)
+    if (Path(__file__).resolve().parent / "oasis2" / "oasis_longitudinal.csv").exists():
+        run_oasis(results)
+    else:
+        print("OASIS-2 CSV not found (see data/real_public/oasis2/README.md); skipping OASIS.")
     run_parkinsons(results)
     out_path = Path(__file__).resolve().parent / "baseline_results.json"
     out_path.write_text(json.dumps(results, indent=2))
