@@ -16,6 +16,7 @@ from .api import (
     auth,
     patients,
     predictions,
+    synthetic_demo,
     reports,
     models,
     model_metrics,
@@ -313,6 +314,7 @@ async def root():
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(patients.router, prefix=settings.API_V1_PREFIX)
 app.include_router(predictions.router, prefix=settings.API_V1_PREFIX)
+app.include_router(synthetic_demo.router, prefix=settings.API_V1_PREFIX)
 app.include_router(reports.router, prefix=settings.API_V1_PREFIX)
 app.include_router(models.router, prefix=settings.API_V1_PREFIX)
 app.include_router(model_metrics.router, prefix=settings.API_V1_PREFIX)
