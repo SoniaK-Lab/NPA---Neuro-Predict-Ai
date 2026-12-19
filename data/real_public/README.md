@@ -41,3 +41,20 @@ Takeaway: scores from random row splits are heavily inflated by repeated measure
 - Split by `patient_id` (not by row) when validating: both sets have repeated measures per person.
 
 Usage: `python data/real_public/load_real_public.py`
+
+## Alzheimer’s disease (GitHub release: UBC/Zenodo)
+
+- Source repository: https://github.com/data-others/disease
+- GitHub release tag: `ubc-ad_bd`
+- Original dataset DOI: https://doi.org/10.5281/zenodo.3935636
+- License: CC BY 4.0; cite Besga, Graña & Chyzhyk (2020).
+- Cohort metadata: 78 anonymized participants in `participants.tsv`; labels distinguish Alzheimer’s disease (`ad=1`), bipolar disorder (`bipolar=1`), and healthy controls (both 0).
+- Current binary research experiment excludes bipolar participants: 35 AD and 19 healthy controls (54 people).
+- Features used: age, gender, glucose and inflammatory/neurotrophic biomarkers. This is a small, single-release tabular cohort, not a clinical validation cohort.
+- The release also provides T1-weighted MRI and diffusion MRI assets. Selected T1-weighted NIfTI scans are being downloaded locally to `alzheimer_github_ubc/`; do not commit raw participant data or scans.
+- Training script: `alzheimer_github_ubc/train_alzheimer_ubc_tabular.py`.
+- Results: `alzheimer_github_ubc/alzheimer_ubc_tabular_metrics.json`.
+- Current repeated stratified 5-fold CV (10 repeats): mean AUC 0.603 (SD 0.182), balanced accuracy 0.624 (SD 0.148). These are exploratory internal estimates only; no external validation has been performed.
+- The research-only artifact is saved locally as `alzheimer_ubc_ad_vs_control_research_only.joblib` and is not an active production model.
+
+**Important:** This cohort is small and may contain demographic or biomarker confounding. Do not interpret these results as diagnostic performance or use them for screening, triage, treatment, or patient-care decisions.
