@@ -1,62 +1,81 @@
-# NeuroPredict-AI — Technology Readiness Level 5 (TRL 5) Dossier
-# سند آمادگی فناوری سطح ۵
+# TRL 5 readiness dossier — evidence-controlled release gate
 
-**Date / تاریخ:** 2026-10-06 · **Scope:** AD/PD multimodal risk-stratification (clinical decision support, not a diagnostic device)
+**Project:** NeuroPredict-AI (Alzheimer's disease and Parkinson's disease risk stratification)  
+**Intended use:** Clinical decision support; not an autonomous diagnostic device.  
+**Status:** **TRL 5 not yet demonstrated.** This document defines the evidence needed to make that claim.
 
-## 1. Honest status / وضعیت صادقانه
+## 1. Current evidence and limitations
 
-TRL 5 = *component/system validated in a **relevant environment*** (NASA/EU scale; for SaMD: validated on realistic, independent clinical-grade data and integrated with representative interfaces).
+The repository contains a substantial software implementation: FastAPI services, model-training and validation modules, registry/drift components, integration interfaces, automated tests, and deployment assets. These are engineering prerequisites, not proof of validation in a relevant clinical environment.
 
-| Evidence in repo | Status |
+The repository state must not be described as TRL 5 until all of the following are supported by traceable evidence:
+
+- A real-data trained model is active and its checkpoint exists.
+- Independent, out-of-training-cohort validation has been completed for both disease tasks.
+- A blinded evaluation at a prespecified operating point has reported sensitivity and specificity with confidence intervals.
+- Calibration, subgroup performance, baseline comparison, explainability, integration, and ethics/data-use evidence are recorded.
+- The evidence gate in `backend/scripts/trl5_gate.py` passes.
+
+The checked-in `models/registry.json` currently contains no active model. Do not interpret sample CSVs, synthetic data, placeholder MRI arrays, code comments, proposed study plans, or target metrics as clinical evidence.
+
+## 2. Machine-readable evidence
+
+1. Copy `models/validation/trl5_evidence.template.json` to `models/validation/trl5_evidence.json`.
+2. Populate fields only from signed/traceable study outputs. Never use targets or illustrative numbers.
+3. Ensure the active registry entry records an explicit `training_data_source` and `training_cohorts`.
+4. Store the validation report and drift-reference artifact at the paths recorded in the evidence file.
+5. Run:
+
+```bash
+python backend/scripts/trl5_gate.py
+```
+
+The command exits with status 0 only when every required criterion passes. Missing, malformed, synthetic, or unverifiable evidence fails closed.
+
+## 3. Exit criteria
+
+| Criterion | Required evidence |
 |---|---|
-| Patient-level split, CV, class-weighted loss, baselines, calibration, subgroup fairness, gated registry, PSI drift monitor (`backend/app/services/training/*`, commit df7875f) | Implemented (TRL 4 evidence) |
-| API/auth/RBAC/audit, Docker/K8s, E2E & load tests, pentest scaffolding | Implemented |
-| `models/registry.json` | **Empty — no trained, activated model** |
-| Training on real, independently-sourced cohorts (ADNI/PPMI/AIBL/OASIS) | **Not done** |
-| External (out-of-cohort) validation + prospective/retrospective pivotal-style study | **Not done** |
-| IRB / data-use agreements | In progress (`docs/IRB_*`) |
+| C1 — Real-data model | Active registry version, existing checkpoint, explicit non-synthetic training source |
+| C2 — External validation | Separate real external cohort for AD and PD; no overlap with training cohorts; n >= 200 each; AD AUC >= 0.85, PD AUC >= 0.80; lower 95% CI >= 0.75 |
+| C3 — Blinded evaluation | Prespecified protocol ID, blinded evaluation, sensitivity >= 0.80 and specificity >= 0.80 for both tasks; full 95% CIs in the study report |
+| C4 — Baselines | Deep-model justification recorded separately for AD and PD on the same held-out split |
+| C5 — Calibration | ECE <= 0.10 for both tasks |
+| C6 — Fairness | Maximum subgroup AUC gap <= 0.05 for age/sex analyses; disclose small or missing groups |
+| C7 — Drift | Existing reference-distribution artifact and positive PSI alert threshold |
+| C8 — Relevant environment | E2E and load tests pass in a representative environment; retain CI run URL |
+| C9 — Explainability | SHAP or Integrated Gradients, API output verified, validation report retained |
+| C10 — Ethics and data use | Approved IRB/DUA reference recorded; intended use remains clinical decision support |
 
-**Conclusion:** the software side meets TRL 4 and the engineering prerequisites for TRL 5. TRL 5 is **not yet claimable**, because it requires the model-validation evidence above. This dossier defines the exact exit criteria and a machine-checkable gate (`backend/scripts/trl5_gate.py`) so the claim can be made only when evidence exists.
+These are project-defined acceptance thresholds, not universal regulatory thresholds. The study protocol, population, reference standard, operating point, missing-data policy, and statistical analysis plan must be approved before evaluating the external test set.
 
-## 2. Real-world benchmarks (database search, 2026-10-06)
+## 4. Study design safeguards
 
-Used to set realistic exit thresholds. Source: PubMed and ClinicalTrials.gov searches.
+- Split by patient, not by image, visit, or row. Keep all records from one person in a single partition.
+- Freeze preprocessing, model weights, thresholds, and analysis code before external evaluation.
+- Keep external test cohorts untouched during model selection and calibration.
+- Report cohort flow, exclusions, missingness, class prevalence, demographics, site/scanner differences, and confidence intervals.
+- Report AD and PD separately. Do not pool endpoints to hide poor performance on either task.
+- Use an independent statistician/clinical reviewer where feasible and retain protocol/version identifiers.
+- Do not upload identifiable patient data, raw DICOM, credentials, or data-use-restricted cohort files to this repository.
 
-**PubMed**
-- Song et al., *Front Neurosci* 2022 — AD vs CN, T1 MRI CNN; 5-fold CV AUC 0.987 / acc 0.948, but **external ADNI AUC 0.940 / acc 0.876**; low-res MRI external AUC 0.875. Multi-cohort, multi-vendor design. [doi:10.3389/fnins.2022.851871](https://doi.org/10.3389/fnins.2022.851871)
-- Bloch & Friedrich, *Comput Biol Med* 2024 — 3D DL vs classical ML (RF/SVM/XGB…) trained on ADNI, externally validated on AIBL and OASIS; DL ≈ ML performance, different salient regions (SHAP/LIME/GradCAM). Supports our "deep model must beat baseline" rule. [doi:10.1016/j.compbiomed.2024.108029](https://doi.org/10.1016/j.compbiomed.2024.108029)
-- Jo et al., *EBioMedicine* 2023 — ADNI serum lipidomics, n=997, AUC 0.808. Realistic biomarker-only ceiling. [doi:10.1016/j.ebiom.2023.104820](https://doi.org/10.1016/j.ebiom.2023.104820)
-- Yilmaz et al., *J Comput Assist Tomogr* 2025 — PPMI, rapid PD progression, SVM AUC 0.86 (95% CI 0.78–0.91), 5-fold CV. [doi:10.1097/RCT.0000000000001830](https://doi.org/10.1097/RCT.0000000000001830)
-- Powell & Dzamko, *Neurobiol Dis* 2026 — PPMI multimodal, 9-year cognitive impairment, AUC 0.88. [doi:10.1016/j.nbd.2026.107570](https://doi.org/10.1016/j.nbd.2026.107570)
-- Biffi et al., *IEEE TMI* 2020 — explainable hippocampal shape model, ADNI. [doi:10.1109/TMI.2020.2964499](https://doi.org/10.1109/TMI.2020.2964499)
+## 5. Clinical safety and interpretation
 
-**ClinicalTrials.gov** (design precedents)
-- [NCT05383053](https://clinicaltrials.gov/study/NCT05383053) — NeuroAI (Neurozen): retrospective pivotal study, n=227 MCI, blinded, randomized-order, MRI+APOE → amyloid-PET positivity; primary endpoints sensitivity/specificity, secondary AUC/accuracy; excludes images used in training. **Template for our relevant-environment validation.**
-- [NCT06877182](https://clinicaltrials.gov/study/NCT06877182) — AI-assisted neuroradiology workflow for dementia, n=80,000 (workflow integration precedent).
-- [NCT04093908](https://clinicaltrials.gov/study/NCT04093908) — multicenter retrospective ML validation in PD (n=322).
-- [NCT07651085](https://clinicaltrials.gov/study/NCT07651085) — AD/PD risk-factor + biomarker AI study (n=65).
+The current inference service contains a heuristic confidence calculation and a feature-importance placeholder; these must not be presented as calibrated clinical confidence or validated explainability. Attention weights must not be fabricated when the deployed architecture does not calculate them. A model output is not a diagnosis and must not drive treatment without clinician review.
 
-Key lesson: internal CV overstates performance (AUC 0.987 → 0.940 externally), so **TRL 5 gates are on external data only.**
+Before any clinical pilot, document intended users, patient population, contraindications, failure modes, human oversight, escalation pathways, cybersecurity controls, and post-deployment monitoring. Regulatory classification and obligations require jurisdiction-specific review; this dossier does not claim FDA clearance, CE marking, ISO certification, or regulatory compliance.
 
-## 3. TRL 5 exit criteria / معیارهای خروج
+## 6. Reproducibility and release records
 
-| # | Criterion | Threshold |
-|---|---|---|
-| C1 | Model trained on real de-identified cohort (ADNI and/or PPMI), patient-level split | registry has an active model; `data_source != synthetic` |
-| C2 | External validation on a cohort **not used in training** (e.g. train ADNI → test AIBL/OASIS; PPMI → local site) | n ≥ 200, AUC ≥ 0.85 (AD vs CN) / ≥ 0.80 (PD progression), lower 95% CI ≥ 0.75 |
-| C3 | Pivotal-style blinded evaluation (NCT05383053 design) | sensitivity & specificity reported with 95% CI, both ≥ 0.80 |
-| C4 | Deep model justified vs baselines | `deep_model_justified() == True` |
-| C5 | Calibration | ECE ≤ 0.10 |
-| C6 | Subgroup fairness (age, sex) | max AUC gap ≤ 0.05 |
-| C7 | Drift reference captured, PSI alert thresholds set | reference file present |
-| C8 | System integration in representative environment | docker-compose/K8s stack up; E2E + load tests green in CI |
-| C9 | Explainability delivered (SHAP/attention) in API output | present in prediction response |
-| C10 | Regulatory/ethics | IRB/DUA status recorded; intended use = decision support |
+For each candidate model, retain:
 
-## 4. Path / مسیر
+- Model version and cryptographic checkpoint hash.
+- Training cohort/source, data-use authorization, inclusion/exclusion criteria, and patient-level split manifest.
+- Code commit, dependency lock, random seeds, preprocessing version, and training configuration.
+- Internal and external evaluation reports, confidence intervals, subgroup analysis, calibration, and baseline comparison.
+- Prespecified protocol, ethics approval/DUA reference, deviations, and reviewer sign-off.
+- CI run URL, environment description, E2E/load test outputs, drift reference, and monitoring thresholds.
 
-1. Obtain ADNI/PPMI/AIBL/OASIS data via their data-use applications (no redistribution in repo).
-2. `python backend/scripts/train_and_validate.py --data <csv> ...` on the training cohort.
-3. Run `evaluate_model.py` on the held-out external cohort; save JSON to `models/validation/external_<cohort>.json` (schema: `auc, auc_ci_low, n, sensitivity, specificity, ece, subgroup_auc_gap, data_source`).
-4. Run `python backend/scripts/trl5_gate.py` — prints PASS/FAIL per criterion; exit code 0 only when all machine-checkable criteria pass.
-5. Update this dossier with measured values and only then state TRL 5.
+## 7. Decision rule
+
+A passing script is a necessary evidence-integrity check, not an independent regulatory or clinical certification. A human clinical, statistical, quality, and regulatory review must approve the complete dossier before the project is described as TRL 5. Until then, the accurate status is **engineering prototype / TRL 4 evidence with TRL 5 validation pending**.
