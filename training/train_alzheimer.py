@@ -10,7 +10,6 @@ import json
 import os
 import random
 import subprocess
-import sys
 from collections import Counter
 from pathlib import Path
 
@@ -44,7 +43,7 @@ def download_kaggle_dataset(dataset_slug: str, destination: Path) -> None:
             "KAGGLE_USERNAME and KAGGLE_KEY."
         )
     cmd = [
-        sys.executable, "-m", "kaggle", "datasets", "download",
+        "kaggle", "datasets", "download",
         "-d", dataset_slug, "-p", str(destination), "--unzip",
     ]
     subprocess.run(cmd, check=True)
