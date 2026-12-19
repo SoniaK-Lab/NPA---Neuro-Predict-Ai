@@ -213,7 +213,7 @@ async def main():
     # Paths to data files
     project_root = Path(__file__).parent.parent.parent
     synthetic_csv = project_root / 'data' / 'data' / 'csv' / 'sample_dataset_complete.csv'
-    real_csv = project_root / 'data' / 'real_data' / 'csv' / 'real_dataset_complete.csv'
+    real_csv = project_root / 'data' / 'simulated_adni_oasis' / 'csv' / 'real_dataset_complete.csv'
     
     total_stats = {
         "patients": 0,

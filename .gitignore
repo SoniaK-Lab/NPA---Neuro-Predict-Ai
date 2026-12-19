@@ -126,3 +126,6 @@ synthetic_neuro_dataset.csv
 # Alembic
 alembic/versions/*.py
 !alembic/versions/
+
+# OASIS data requires accepting the OASIS DUA; do not redistribute in a public repo
+data/real_public/oasis2/*.csv

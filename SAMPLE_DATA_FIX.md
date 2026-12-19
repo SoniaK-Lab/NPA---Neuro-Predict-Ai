@@ -115,7 +115,7 @@ Once the backend is restarted:
 
 Both required CSV files exist and have correct structure:
 - ✅ `data/data/csv/sample_dataset_complete.csv` (Synthetic data)
-- ✅ `data/real_data/csv/real_dataset_complete.csv` (Real data)
+- ✅ `data/simulated_adni_oasis/csv/real_dataset_complete.csv` (Real data)
 
 **CSV Columns Verified:**
 - patient_id

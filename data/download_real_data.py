@@ -22,7 +22,7 @@ import warnings
 warnings.filterwarnings('ignore')
 
 # Configuration
-REAL_DATA_DIR = Path('data/real_data')
+REAL_DATA_DIR = Path('data/simulated_adni_oasis')
 REAL_DATA_DIR.mkdir(parents=True, exist_ok=True)
 CSV_DIR = REAL_DATA_DIR / 'csv'
 IMAGES_DIR = REAL_DATA_DIR / 'images'

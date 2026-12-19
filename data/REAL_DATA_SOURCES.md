@@ -1,3 +1,5 @@
+> ⚠️ **توجه:** پوشه‌ی `data/simulated_adni_oasis/` (قبلاً `data/real_data/`) **داده‌ی واقعی نیست**؛ داده‌ی شبیه‌سازی‌شده بر اساس آمار ADNI/OASIS است. نام فایل‌هایی مثل `real_dataset_complete.csv` و برچسب «Real» در مستندات قدیمی گمراه‌کننده‌اند و فقط برای سازگاری با کد نگه داشته شده‌اند. داده‌ی واقعی در `data/real_public/` است.
+
 # 📊 منابع داده‌های واقعی - Real Data Sources
 
 این فایل منابع و مراجع داده‌های واقعی استفاده شده در پروژه NeuroPredict-AI را مستند می‌کند.
@@ -8,7 +10,7 @@
 
 - **تعداد کل نمونه‌ها**: 100 نمونه
 - **تعداد داده‌های فیک**: 100 نمونه (در `data/data/`)
-- **تعداد داده‌های واقعی**: 100 نمونه (در `data/real_data/`)
+- **تعداد داده‌های واقعی**: 100 نمونه (در `data/simulated_adni_oasis/`)
 - **مجموع**: 200 نمونه
 
 ---
@@ -89,7 +91,7 @@ data/
 │   ├── csv/
 │   └── images/
 │
-├── real_data/                      # داده‌های واقعی (100 نمونه)
+├── simulated_adni_oasis/                      # داده‌های واقعی (100 نمونه)
 │   ├── csv/
 │   │   ├── real_dataset_complete.csv
 │   │   ├── real_demographic_data.csv
@@ -130,7 +132,7 @@ python download_real_data.py
 import pandas as pd
 
 # بارگذاری داده‌های واقعی
-real_df = pd.read_csv('data/real_data/csv/real_dataset_complete.csv')
+real_df = pd.read_csv('data/simulated_adni_oasis/csv/real_dataset_complete.csv')
 
 # مشاهده منابع داده
 print(real_df['data_source'].value_counts())

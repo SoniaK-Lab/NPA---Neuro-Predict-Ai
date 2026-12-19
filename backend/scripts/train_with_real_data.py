@@ -41,7 +41,7 @@ Examples:
   python train_with_real_data.py
   
   # Train with custom data file
-  python train_with_real_data.py --data-file data/real_data/csv/real_cognitive_data_complete.csv
+  python train_with_real_data.py --data-file data/simulated_adni_oasis/csv/real_cognitive_data_complete.csv
   
   # Custom training parameters
   python train_with_real_data.py --epochs 200 --batch-size 64 --learning-rate 0.0001
@@ -50,7 +50,7 @@ Examples:
     
     # Data arguments
     parser.add_argument('--data-file', type=str, default=None,
-                       help='Path to CSV file with real clinical data (default: data/real_data/csv/real_cognitive_data_complete.csv)')
+                       help='Path to CSV file with real clinical data (default: data/simulated_adni_oasis/csv/real_cognitive_data_complete.csv)')
     parser.add_argument('--data-dir', type=str, default=None,
                        help='Directory containing CSV data files')
     
@@ -102,11 +102,11 @@ Examples:
     else:
         # Default to real data
         project_root = Path(__file__).parent.parent.parent
-        data_file = project_root / "data" / "real_data" / "csv" / "real_cognitive_data_complete.csv"
+        data_file = project_root / "data" / "simulated_adni_oasis" / "csv" / "real_cognitive_data_complete.csv"
         
         # Fallback to alternative path
         if not data_file.exists():
-            data_file = Path("data") / "real_data" / "csv" / "real_cognitive_data_complete.csv"
+            data_file = Path("data") / "simulated_adni_oasis" / "csv" / "real_cognitive_data_complete.csv"
     
     logger.info("=" * 80)
     logger.info("🚀 NEUROPREDICT-AI MODEL TRAINING WITH REAL CLINICAL DATA")

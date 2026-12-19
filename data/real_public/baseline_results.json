@@ -1,0 +1,36 @@
+{
+  "oasis2_dementia_vs_control": {
+    "n_subjects": 150,
+    "n_rows": 373,
+    "positive_rate": 0.4906166219839142,
+    "demographics_and_brain_volume": {
+      "grouped_auc": 0.6185967749686092,
+      "grouped_acc": 0.605945945945946,
+      "random_split_auc": 0.9021589021443672,
+      "random_split_acc": 0.8258018018018017
+    },
+    "plus_MMSE": {
+      "grouped_auc": 0.7991868813116513,
+      "grouped_acc": 0.7322162162162162,
+      "random_split_auc": 0.9290796348354489,
+      "random_split_acc": 0.8527567567567568
+    },
+    "majority_baseline_acc": 0.4608288288288288
+  },
+  "parkinsons_total_updrs_from_voice_age_sex": {
+    "n_patients": 42,
+    "n_rows": 5875,
+    "grouped": {
+      "mae": 11.08770051466908,
+      "r2": -0.9275802985947958
+    },
+    "random_split": {
+      "mae": 2.2159681337021273,
+      "r2": 0.9156382841531066
+    },
+    "mean_predictor_baseline": {
+      "mae": 8.891654178726256,
+      "r2": -0.21439090365264174
+    }
+  }
+}

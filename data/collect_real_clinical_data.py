@@ -45,7 +45,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # Configuration
-REAL_DATA_DIR = Path('data/real_data')
+REAL_DATA_DIR = Path('data/simulated_adni_oasis')
 REAL_DATA_DIR.mkdir(parents=True, exist_ok=True)
 CSV_DIR = REAL_DATA_DIR / 'csv'
 IMAGES_DIR = REAL_DATA_DIR / 'images'
@@ -801,7 +801,7 @@ Examples:
     parser.add_argument('--cognitive', type=int, default=TARGET_COGNITIVE_DATA,
                        help=f'Number of cognitive data samples to collect (default: {TARGET_COGNITIVE_DATA})')
     parser.add_argument('--output-dir', type=str, default=None,
-                       help='Output directory (default: data/real_data)')
+                       help='Output directory (default: data/simulated_adni_oasis)')
     
     args = parser.parse_args()
     

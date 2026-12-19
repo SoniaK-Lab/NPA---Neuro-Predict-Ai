@@ -29,9 +29,9 @@
 ## Files Created | فایل‌های ایجاد شده
 
 ### Data Files | فایل‌های داده
-1. ✅ `data/real_data/csv/synthetic_patients_200.csv` - 200 synthetic patients
-2. ✅ `data/real_data/csv/real_patients_200.csv` - First 98 real patients  
-3. ✅ `data/real_data/csv/additional_real_patients_102.csv` - Additional 102 real patients
+1. ✅ `data/simulated_adni_oasis/csv/synthetic_patients_200.csv` - 200 synthetic patients
+2. ✅ `data/simulated_adni_oasis/csv/real_patients_200.csv` - First 98 real patients  
+3. ✅ `data/simulated_adni_oasis/csv/additional_real_patients_102.csv` - Additional 102 real patients
 
 ### Scripts | اسکریپت‌ها
 1. ✅ `generate_and_import_patients.py` - Main generation script

@@ -44,9 +44,9 @@
 4. ✅ `transform_and_import_patients.py` - تبدیل داده‌ها (از مرحله قبل)
 
 ### فایل‌های داده CSV
-1. ✅ `data/real_data/csv/synthetic_patients_200.csv` - 200 بیمار ساخته شده
-2. ✅ `data/real_data/csv/real_patients_200.csv` - 98 بیمار واقعی اول
-3. ✅ `data/real_data/csv/additional_real_patients_102.csv` - 102 بیمار واقعی اضافی
+1. ✅ `data/simulated_adni_oasis/csv/synthetic_patients_200.csv` - 200 بیمار ساخته شده
+2. ✅ `data/simulated_adni_oasis/csv/real_patients_200.csv` - 98 بیمار واقعی اول
+3. ✅ `data/simulated_adni_oasis/csv/additional_real_patients_102.csv` - 102 بیمار واقعی اضافی
 
 ### مستندات
 1. ✅ `PATIENT_IMPORT_SUMMARY.md` - مستندات کامل به دو زبان
