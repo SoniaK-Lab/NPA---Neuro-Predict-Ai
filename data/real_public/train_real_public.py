@@ -17,11 +17,14 @@ from sklearn.dummy import DummyClassifier, DummyRegressor
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import accuracy_score, mean_absolute_error, r2_score, roc_auc_score
-from sklearn.model_selection import GroupKFold, KFold
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import balanced_accuracy_score
+from sklearn.model_selection import GroupKFold, KFold, StratifiedGroupKFold, StratifiedKFold
+from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import make_pipeline
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from load_real_public import load_oasis2, load_parkinsons_telemonitoring  # noqa: E402
+from load_real_public import load_oasis2, load_parkinsons_oxford, load_parkinsons_telemonitoring, load_pd_speech  # noqa: E402
 
 warnings.filterwarnings("ignore")
 SEED = 42
@@ -98,6 +101,50 @@ def run_parkinsons(results):
     }
 
 
+def cv_binary(model_fn, X, y, groups, grouped=True):
+    """Healthy-vs-patient CV. Grouped = StratifiedGroupKFold by person (no person in train and test)."""
+    if grouped:
+        splits = StratifiedGroupKFold(n_splits=N_SPLITS, shuffle=True, random_state=SEED).split(X, y, groups)
+    else:
+        splits = StratifiedKFold(N_SPLITS, shuffle=True, random_state=SEED).split(X, y)
+    aucs, bals = [], []
+    for tr, te in splits:
+        m = model_fn().fit(X.iloc[tr], y.iloc[tr])
+        aucs.append(roc_auc_score(y.iloc[te], m.predict_proba(X.iloc[te])[:, 1]))
+        bals.append(balanced_accuracy_score(y.iloc[te], m.predict(X.iloc[te])))
+    return float(np.mean(aucs)), float(np.mean(bals))
+
+
+def lr_clf():
+    return make_pipeline(StandardScaler(), LogisticRegression(C=0.05, max_iter=2000, class_weight="balanced"))
+
+
+def rf_bal():
+    return RandomForestClassifier(n_estimators=300, random_state=SEED, n_jobs=-1, class_weight="balanced")
+
+
+def run_healthy_vs_pd(results):
+    specs = [("pd_speech_uci470", load_pd_speech, "person"), ("parkinsons_oxford_uci174", load_parkinsons_oxford, "subject")]
+    for name, loader, _ in specs:
+        df = loader()
+        y, groups = df["label"], df["patient_id"]
+        drop = {"label", "patient_id", "diagnosis", "data_source"}
+        feats = [c for c in df.columns if c not in drop]
+        no_sex = [c for c in feats if c != "gender"]
+        out = {"n_people": int(groups.nunique()), "n_recordings": len(df),
+               "healthy_people": int(df[df.label == 0].patient_id.nunique()),
+               "pd_people": int(df[df.label == 1].patient_id.nunique())}
+        for mname, fn in [("logreg", lr_clf), ("random_forest", rf_bal)]:
+            g_auc, g_bal = cv_binary(fn, df[no_sex], y, groups, grouped=True)
+            r_auc, r_bal = cv_binary(fn, df[no_sex], y, groups, grouped=False)
+            out[mname] = {"grouped_auc": g_auc, "grouped_balanced_acc": g_bal,
+                          "random_split_auc": r_auc, "random_split_balanced_acc": r_bal}
+        if "gender" in df.columns:  # sex alone: how much of the signal is just a sex imbalance?
+            g_auc, g_bal = cv_binary(lr_clf, df[["gender"]], y, groups, grouped=True)
+            out["sex_only_baseline"] = {"grouped_auc": g_auc, "grouped_balanced_acc": g_bal}
+        results["healthy_vs_pd_" + name] = out
+
+
 if __name__ == "__main__":
     results = {}
     if (Path(__file__).resolve().parent / "oasis2" / "oasis_longitudinal.csv").exists():
@@ -105,6 +152,7 @@ if __name__ == "__main__":
     else:
         print("OASIS-2 CSV not found (see data/real_public/oasis2/README.md); skipping OASIS.")
     run_parkinsons(results)
+    run_healthy_vs_pd(results)
     out_path = Path(__file__).resolve().parent / "baseline_results.json"
     out_path.write_text(json.dumps(results, indent=2))
     print(json.dumps(results, indent=2))

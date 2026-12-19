@@ -22,7 +22,7 @@
     "n_rows": 5875,
     "grouped": {
       "mae": 11.08770051466908,
-      "r2": -0.9275802985947958
+      "r2": -0.9275802985947961
     },
     "random_split": {
       "mae": 2.2159681337021273,
@@ -31,6 +31,46 @@
     "mean_predictor_baseline": {
       "mae": 8.891654178726256,
       "r2": -0.21439090365264174
+    }
+  },
+  "healthy_vs_pd_pd_speech_uci470": {
+    "n_people": 252,
+    "n_recordings": 756,
+    "healthy_people": 64,
+    "pd_people": 188,
+    "logreg": {
+      "grouped_auc": 0.7960924487240277,
+      "grouped_balanced_acc": 0.7127995404311194,
+      "random_split_auc": 0.8841290598859299,
+      "random_split_balanced_acc": 0.7895512052766361
+    },
+    "random_forest": {
+      "grouped_auc": 0.8402222566696251,
+      "grouped_balanced_acc": 0.7097287570971782,
+      "random_split_auc": 0.9557201269852644,
+      "random_split_balanced_acc": 0.8345451464774939
+    },
+    "sex_only_baseline": {
+      "grouped_auc": 0.6052212131159499,
+      "grouped_balanced_acc": 0.60522121311595
+    }
+  },
+  "healthy_vs_pd_parkinsons_oxford_uci174": {
+    "n_people": 32,
+    "n_recordings": 195,
+    "healthy_people": 8,
+    "pd_people": 24,
+    "logreg": {
+      "grouped_auc": 0.8198602150537635,
+      "grouped_balanced_acc": 0.6788387096774193,
+      "random_split_auc": 0.9061302681992338,
+      "random_split_balanced_acc": 0.7944827586206896
+    },
+    "random_forest": {
+      "grouped_auc": 0.7704874551971326,
+      "grouped_balanced_acc": 0.5825483870967743,
+      "random_split_auc": 0.9570498084291188,
+      "random_split_balanced_acc": 0.8569731800766285
     }
   }
 }
