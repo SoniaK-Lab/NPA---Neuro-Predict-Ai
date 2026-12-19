@@ -200,6 +200,8 @@ def main() -> None:
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
 
     best_f1 = -1.0
+    best_true_labels: list[int] = []
+    best_predictions: list[int] = []
     history = []
     for epoch in range(1, args.epochs + 1):
         model.train()
@@ -229,6 +231,8 @@ def main() -> None:
 
         if val_f1 > best_f1:
             best_f1 = val_f1
+            best_true_labels = list(true_labels)
+            best_predictions = list(predictions)
             torch.save(
                 {
                     "model_state_dict": model.state_dict(),
@@ -247,11 +251,11 @@ def main() -> None:
         "total_images": len(samples),
         "train_images": len(train_samples),
         "validation_images": len(val_samples),
-        "validation_accuracy": float(accuracy_score(true_labels, predictions)),
-        "validation_macro_f1": float(f1_score(true_labels, predictions, average="macro", zero_division=0)),
-        "confusion_matrix": confusion_matrix(true_labels, predictions, labels=list(range(len(class_names)))).tolist(),
+        "validation_accuracy": float(accuracy_score(best_true_labels, best_predictions)),
+        "validation_macro_f1": float(f1_score(best_true_labels, best_predictions, average="macro", zero_division=0)),
+        "confusion_matrix": confusion_matrix(best_true_labels, best_predictions, labels=list(range(len(class_names)))).tolist(),
         "classification_report": classification_report(
-            true_labels, predictions, labels=list(range(len(class_names))),
+            best_true_labels, best_predictions, labels=list(range(len(class_names))),
             target_names=class_names, output_dict=True, zero_division=0,
         ),
         "history": history,
