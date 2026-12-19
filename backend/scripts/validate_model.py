@@ -95,9 +95,9 @@ def main():
     else:
         # Default to real data
         project_root = Path(__file__).parent.parent.parent
-        data_file = project_root / "data" / "real_data" / "csv" / "real_cognitive_data_complete.csv"
+        data_file = project_root / "data" / "simulated_adni_oasis" / "csv" / "real_cognitive_data_complete.csv"
         if not data_file.exists():
-            data_file = Path("data") / "real_data" / "csv" / "real_cognitive_data_complete.csv"
+            data_file = Path("data") / "simulated_adni_oasis" / "csv" / "real_cognitive_data_complete.csv"
     
     logger.info(f"📁 Data file: {data_file}")
     

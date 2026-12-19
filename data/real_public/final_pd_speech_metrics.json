@@ -1,0 +1,31 @@
+{
+  "dataset": "UCI #470 (real), recordings averaged per person",
+  "development_people": 201,
+  "test_people": 51,
+  "test_healthy": 13,
+  "test_pd": 38,
+  "model_selection_grouped_cv_auc": {
+    "logreg": 0.8336629058441558,
+    "random_forest": 0.855629816017316
+  },
+  "selected_model": "random_forest",
+  "test_auc": 0.7793522267206479,
+  "test_auc_95ci": [
+    0.6150727513227514,
+    0.9181902356902357
+  ],
+  "threshold_0.5": {
+    "sensitivity": 1.0,
+    "specificity": 0.3076923076923077,
+    "tp": 38,
+    "fn": 0,
+    "tn": 4,
+    "fp": 9
+  },
+  "limitations": [
+    "single clinic, sustained vowel /a/ only",
+    "sex confounded with class (gender excluded)",
+    "tiny test set: CI is wide",
+    "research prototype, not a diagnostic tool"
+  ]
+}

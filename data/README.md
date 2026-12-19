@@ -1,3 +1,5 @@
+> ⚠️ **توجه:** پوشه‌ی `data/simulated_adni_oasis/` (قبلاً `data/real_data/`) **داده‌ی واقعی نیست**؛ داده‌ی شبیه‌سازی‌شده بر اساس آمار ADNI/OASIS است. نام فایل‌هایی مثل `real_dataset_complete.csv` و برچسب «Real» در مستندات قدیمی گمراه‌کننده‌اند و فقط برای سازگاری با کد نگه داشته شده‌اند. داده‌ی واقعی در `data/real_public/` است.
+
 # 📊 Sample Medical Data
 
 This directory contains sample medical data for testing and demonstration of the NeuroPredict-AI system.

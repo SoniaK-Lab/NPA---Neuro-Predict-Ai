@@ -1,0 +1,61 @@
+{
+  "classification_dataset": "UCI #470 Parkinson speech, averaged to one row per person",
+  "participants": 252,
+  "healthy": 64,
+  "parkinson": 188,
+  "classification_models": {
+    "logistic_regression": {
+      "grouped_person_level_auc": 0.8516456117021276,
+      "grouped_person_level_balanced_accuracy": 0.7591422872340425,
+      "grouped_person_level_accuracy": 0.8174603174603174
+    },
+    "rbf_svm": {
+      "grouped_person_level_auc": 0.7954621010638298,
+      "grouped_person_level_balanced_accuracy": 0.6766954787234043,
+      "grouped_person_level_accuracy": 0.8174603174603174
+    },
+    "random_forest": {
+      "grouped_person_level_auc": 0.846908244680851,
+      "grouped_person_level_balanced_accuracy": 0.7130984042553192,
+      "grouped_person_level_accuracy": 0.8333333333333334
+    },
+    "extra_trees": {
+      "grouped_person_level_auc": 0.8482380319148937,
+      "grouped_person_level_balanced_accuracy": 0.7312167553191489,
+      "grouped_person_level_accuracy": 0.8373015873015873
+    },
+    "hist_gradient_boosting": {
+      "grouped_person_level_auc": 0.8537234042553191,
+      "grouped_person_level_balanced_accuracy": 0.6765292553191489,
+      "grouped_person_level_accuracy": 0.8095238095238095
+    }
+  },
+  "selected_by_cv_auc": "hist_gradient_boosting",
+  "severity_dataset": "UCI Parkinson telemonitoring",
+  "severity_patients": 42,
+  "severity_rows": 5875,
+  "severity_models": {
+    "extra_trees": {
+      "grouped_patient_mae": 9.366530356520135,
+      "grouped_patient_r2": -0.21969649003155944
+    },
+    "random_forest": {
+      "grouped_patient_mae": 10.571926629651454,
+      "grouped_patient_r2": -0.4656809986018322
+    },
+    "hist_gradient_boosting": {
+      "grouped_patient_mae": 10.516267228609884,
+      "grouped_patient_r2": -0.46626218142596265
+    },
+    "training_mean_baseline": {
+      "grouped_patient_mae": 8.791647472400529,
+      "grouped_patient_r2": -0.01995435518194766
+    }
+  },
+  "caveats": [
+    "cross-validation is internal, not external validation",
+    "single-source datasets",
+    "severity estimates are exploratory and do not establish clinical performance",
+    "research only; not a diagnostic tool"
+  ]
+}

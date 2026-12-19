@@ -1075,7 +1075,7 @@ async def load_sample_datasets(
         synthetic_csv = project_root / 'data' / 'data' / 'csv' / 'sample_dataset_complete.csv'
         if not synthetic_csv.exists():
             synthetic_csv = project_root / 'data' / 'large_dataset' / 'synthetic' / 'synthetic_patients_complete.csv'
-        real_csv = project_root / 'data' / 'real_data' / 'csv' / 'real_dataset_complete.csv'
+        real_csv = project_root / 'data' / 'simulated_adni_oasis' / 'csv' / 'real_dataset_complete.csv'
         if not real_csv.exists():
             real_csv = project_root / 'data' / 'large_dataset' / 'real' / 'real_patients_complete.csv'
     

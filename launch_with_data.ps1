@@ -1,5 +1,5 @@
 # NeuroPredict-AI - Launch with Generated Data
-# Uses: data/data/csv/sample_dataset_complete.csv, data/real_data/csv/real_dataset_complete.csv
+# Uses: data/data/csv/sample_dataset_complete.csv, data/simulated_adni_oasis/csv/real_dataset_complete.csv
 
 $ErrorActionPreference = "Continue"
 $projectRoot = $PSScriptRoot
@@ -115,7 +115,7 @@ Write-Host "  API Docs:         http://localhost:8001/api/docs" -ForegroundColor
 Write-Host ""
 Write-Host "Data loaded from:" -ForegroundColor Cyan
 Write-Host "  - data/data/csv/sample_dataset_complete.csv" -ForegroundColor Gray
-Write-Host "  - data/real_data/csv/real_dataset_complete.csv" -ForegroundColor Gray
+Write-Host "  - data/simulated_adni_oasis/csv/real_dataset_complete.csv" -ForegroundColor Gray
 Write-Host ""
 Write-Host "Both Admin and Frontend proxy API calls to backend (port 8001)" -ForegroundColor Gray
 Write-Host ""

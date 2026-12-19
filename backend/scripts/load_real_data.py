@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """
 Script to load real data from CSV files into the database
-This script loads data from data/real_data/csv/real_dataset_complete.csv
+This script loads data from data/simulated_adni_oasis/csv/real_dataset_complete.csv
 """
 import asyncio
 import sys
@@ -84,7 +84,7 @@ async def load_real_data(csv_path: str = None, admin_user_id: int = None):
     # Default path
     if csv_path is None:
         project_root = Path(__file__).parent.parent.parent
-        csv_path = project_root / 'data' / 'real_data' / 'csv' / 'real_dataset_complete.csv'
+        csv_path = project_root / 'data' / 'simulated_adni_oasis' / 'csv' / 'real_dataset_complete.csv'
     
     if not os.path.exists(csv_path):
         print(f"CSV file not found: {csv_path}")

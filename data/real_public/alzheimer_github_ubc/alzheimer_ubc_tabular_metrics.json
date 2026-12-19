@@ -1,0 +1,30 @@
+{
+  "dataset": "data-others/disease GitHub release ubc-ad_bd; participants.tsv",
+  "source_doi": "10.5281/zenodo.3935636",
+  "license": "CC BY 4.0",
+  "task": "Alzheimer's disease vs healthy controls; bipolar participants excluded",
+  "subjects_total_in_binary_task": 54,
+  "ad_subjects": 35,
+  "control_subjects": 19,
+  "features": [
+    "Age",
+    "gender",
+    "Glu",
+    "Nitritos",
+    "MDA",
+    "IL1",
+    "IL6",
+    "TNF",
+    "PGJ2",
+    "PGE2",
+    "BDNF",
+    "NGF"
+  ],
+  "validation": "Repeated stratified 5-fold CV, 10 repeats; internal exploratory estimate only",
+  "mean_auc": 0.6028571428571429,
+  "std_auc": 0.18239960118506746,
+  "mean_balanced_accuracy": 0.6236904761904762,
+  "std_balanced_accuracy": 0.14845810887487065,
+  "warning": "Small single-release cohort; internal CV only; no external validation; demographic/biomarker confounding possible; not for diagnosis, screening, triage, treatment, or patient care.",
+  "artifact": "alzheimer_ubc_ad_vs_control_research_only.joblib"
+}

@@ -41,7 +41,7 @@ const records = window.NP_DATA.map((row,index) =>
 let nextIndex = records.length;
 const format = value => new Intl.NumberFormat("fa-IR").format(value);
 const decimal = value => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 }).format(value);
-const viewNames = { overview: "نمای کلی", patients: "بیماران", analytics: "تحلیل داده‌ها", model: "وضعیت مدل", quality: "کیفیت داده", import: "ورود داده محلی", voice: "داده واقعی صوت", mri: "MRI واقعی" };
+const viewNames = { overview: "نمای کلی", patients: "بیماران", analytics: "تحلیل داده‌ها", model: "وضعیت مدل", quality: "کیفیت داده", import: "ورود داده محلی", voice: "داده واقعی صوت", telemon: "UPDRS واقعی", mri: "MRI واقعی" };
 let view = "overview";
 let search = "";
 let filter = "all";
@@ -354,6 +354,60 @@ function voicePanel() {
     '<p class="sub">ویژگی‌ها انتخاب و شناسه‌ها بازشماری شده‌اند. صفحه UCI تعداد افراد را ۳۱ اعلام می‌کند؛ فایل شامل ۳۲ کد متمایز است.</p></section>';
 }
 
+function exportTelemon() {
+  const d = window.NP_TELEMON;
+  const csv = ["patient,age,sex,recordings,days,mean_motor_updrs,mean_total_updrs,total_updrs_slope_per_month,mean_jitter_pct,mean_shimmer,mean_hnr_db,source",
+    ...d.patients.map(p => [p.id,p.age,p.sex ? "female" : "male",p.n,p.days,p.motor,p.total,p.slope_month,p.jitter,p.shimmer,p.hnr,
+      "UCI Parkinsons Telemonitoring Tsanas 2009 CC BY 4.0"].join(","))].join("\n");
+  const url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  const a = document.createElement("a"); a.href = url; a.download = "uci-telemonitoring-patients.csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function telemonChart(trend) {
+  const width = 620, height = 230, left = 37, right = 14, top = 14, bottom = 34;
+  const min = 10, max = 40;
+  const x = i => left + i * (width - left - right) / (trend.length - 1);
+  const y = v => top + (max - v) * (height - top - bottom) / (max - min);
+  let grid = "";
+  for (let v = min; v <= max; v += 10) grid += '<line x1="' + left + '" x2="' + (width-right) + '" y1="' + y(v) + '" y2="' + y(v) +
+    '" stroke="#dfe7ed" stroke-dasharray="4 4"/><text x="' + (left-7) + '" y="' + (y(v)+4) + '" text-anchor="end" fill="#718597" font-size="11">' + format(v) + '</text>';
+  const line = (key, color, title) => {
+    const pts = trend.map((b, i) => [x(i), y(b[key])]);
+    return '<path d="' + pts.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ") + '" stroke="' + color + '" stroke-width="2.7" stroke-linejoin="round" fill="none"/>' +
+      pts.map((p, i) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.2" fill="' + color + '"><title>' + title + ' · ماه ' + format(trend[i].month) + ' · ' +
+        voiceDecimal(trend[i][key]) + ' · ' + format(trend[i].n) + ' ضبط</title></circle>').join("");
+  };
+  const ticks = trend.map((b, i) => '<text x="' + x(i) + '" y="' + (height-10) + '" text-anchor="middle" fill="#718597" font-size="10">' + format(b.month) + '</text>').join("");
+  return '<div class="chart-wrap"><svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="میانگین نمره UPDRS در ماه‌های پیگیری">' +
+    grid + line("total", "#4364a8", "Total UPDRS") + line("motor", "#e0a64a", "Motor UPDRS") + ticks + '</svg></div>' +
+    '<div class="chart-legend"><span class="legend-item"><i class="dot" style="--dot:#4364a8"></i>Total UPDRS</span>' +
+    '<span class="legend-item"><i class="dot" style="--dot:#e0a64a"></i>Motor UPDRS</span><span class="legend-item">محور افقی: ماه پس از ورود</span></div>';
+}
+function telemonPanel() {
+  const d = window.NP_TELEMON, P = d.patients;
+  const avg = key => P.reduce((s, p) => s + p[key], 0) / P.length;
+  const trend = d.trend.filter(b => b.n >= 50);
+  const females = P.filter(p => p.sex === 1).length;
+  return heading("UPDRS واقعی (تلمونیتورینگ)", "۴۲ بیمار پارکینسون زودرس با ضبط‌های صوتی خانگی و نمره UPDRS در یک کارآزمایی شش‌ماهه",
+      '<button class="secondary" id="export-telemon">' + icon("download") + 'خروجی CSV</button>') +
+    '<div class="notice">داده واقعی و مستقل از پرونده‌های مصنوعی. هر بیمار حدود ۲۰۰ ضبط دارد؛ ضبط‌ها مستقل نیستند و ارزیابی مدل باید بر اساس بیمار تقسیم شود. اینجا فقط خلاصه‌ی هر بیمار نمایش داده می‌شود.</div>' +
+    '<section class="metrics">' +
+    metric("بیماران", P.length, format(females) + " زن · " + format(P.length - females) + " مرد", "users", "#e5f5f2", "#087477") +
+    metric("ضبط‌های صوتی", d.recordings, "مجموع ضبط‌های خانگی", "activity", "#eaf0fc", "#4364a8") +
+    metric("میانگین سن", Math.round(avg("age")), "سال", "heart", "#fdf3e1", "#b87a14") +
+    metric("میانگین Total UPDRS", Math.round(avg("total")), "میانگین میانگین‌های بیماران", "pulse", "#f5e8f4", "#8a4a8a") + '</section>' +
+    '<section class="panel"><h2>روند نمره UPDRS</h2><p class="sub">میانگین هر بازه ۳۰ روزه روی همه‌ی بیماران؛ بازه‌های با کمتر از ۵۰ ضبط حذف شده‌اند.</p>' + telemonChart(trend) + '</section>' +
+    '<section class="panel table-panel voice-table"><div class="table-header"><div><h2>خلاصه بیماران</h2><p class="sub">شیب = تغییر ماهانه Total UPDRS (کمترین مربعات)</p></div></div>' +
+    '<div class="table-scroll"><table><thead><tr><th>بیمار</th><th>سن</th><th>جنسیت</th><th>ضبط</th><th>روز</th><th>Motor</th><th>Total</th><th>شیب ماهانه</th><th>Jitter (%)</th><th>HNR (dB)</th></tr></thead><tbody>' +
+    P.map(p => '<tr><td>' + p.id + '</td><td>' + format(p.age) + '</td><td>' + (p.sex ? "زن" : "مرد") + '</td><td>' + format(p.n) + '</td><td>' + format(p.days) +
+      '</td><td>' + voiceDecimal(p.motor) + '</td><td>' + voiceDecimal(p.total) + '</td><td dir="ltr">' + voiceDecimal(p.slope_month) +
+      '</td><td>' + voiceDecimal(p.jitter) + '</td><td>' + voiceDecimal(p.hnr) + '</td></tr>').join("") + '</tbody></table></div></section>' +
+    '<section class="panel voice-table"><h2>منبع و مجوز</h2><p dir="ltr">Tsanas, A., Little, M., McSharry, P., Ramig, L. (2009). Accurate telemonitoring of Parkinson’s disease progression by non-invasive speech tests. IEEE Trans. Biomed. Eng. · UCI Machine Learning Repository · ' +
+    '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>' +
+    '<p class="sub">شناسه‌ها بازشماری شده‌اند. فایل از یک آینه‌ی GitHub گرفته شده و با SHA-256 <span dir="ltr">' + d.sha256.slice(0, 12) + '…</span> ثبت شده؛ با نسخه‌ی رسمی UCI مقایسه نشده است.</p>' +
+    '<p class="sub">آزمون پایه: پیش‌بینی Total UPDRS از ویژگی‌های صوتی با تقسیم بر اساس بیمار از پیش‌بینی میانگین بدتر بود (R² منفی)، اما با تقسیم تصادفی ردیفی R² حدود ۰٫۹۲ می‌شود که ناشی از نشت داده است.</p></section>';
+}
+
 function importPanel() {
   const localCount = records.filter(r => r.source === "local").length;
   return heading("ورود داده محلی", "فایل CSV فقط در حافظه همین صفحه پردازش می‌شود.") +
@@ -408,7 +462,7 @@ function render() {
   });
   if (view === "overview") {
     content.innerHTML = heading("داشبورد بالینی", "نمایی از جمعیت بیماران و روند مراجعات در مجموعه پژوهشی", exportButton()) +
-      '<div class="notice voice-callout">داده‌های واقعی مستقل <button class="secondary" data-view="voice">صوت پارکینسون</button> <button class="secondary" data-view="mri">MRI ساختاری</button></div>' +
+      '<div class="notice voice-callout">داده‌های واقعی مستقل <button class="secondary" data-view="voice">صوت پارکینسون</button> <button class="secondary" data-view="telemon">UPDRS پارکینسون</button> <button class="secondary" data-view="mri">MRI ساختاری</button></div>' +
       cohortControls() + metrics() + '<section class="charts">' + trendPanel() + cohortPanel() + '</section>' + tablePanel();
   } else if (view === "patients") {
     content.innerHTML = heading("مدیریت بیماران", "جست‌وجو و مشاهده پرونده‌های جمعیت انتخاب‌شده", exportButton()) + cohortControls() + tablePanel();
@@ -419,6 +473,8 @@ function render() {
     content.innerHTML = mriPanel();
   } else if (view === "voice") {
     content.innerHTML = voicePanel();
+  } else if (view === "telemon") {
+    content.innerHTML = telemonPanel();
   } else if (view === "import") {
     content.innerHTML = importPanel();
   } else if (view === "quality") {
@@ -488,6 +544,7 @@ document.addEventListener("click", event => {
   if (pager) { page += Number(pager.dataset.page); renderTable(); return; }
   if (event.target.closest("#reset-cohort")) { cohortGender = "all"; cohortYear = "all"; cohortSource = "all"; page = 0; render(); return; }
   if (event.target.closest("#export-voice")) { exportVoice(); return; }
+  if (event.target.closest("#export-telemon")) { exportTelemon(); return; }
   if (event.target.closest("#sample-csv")) {
     const sample = window.NP_IMPORT.fields.join(",") + "\nEXAMPLE_001,1960-05-10,female,2024-06-10,Normal,28,27,680,165,100,4000,2.55\n";
     const url = URL.createObjectURL(new Blob([sample], {type:"text/csv;charset=utf-8"}));

@@ -72,10 +72,10 @@ python data/collect_real_clinical_data.py --mri 0 --cognitive 2000
 
 ### خروجی
 
-داده‌ها در پوشه `data/real_data/` ذخیره می‌شوند:
+داده‌ها در پوشه `data/simulated_adni_oasis/` ذخیره می‌شوند:
 
 ```
-data/real_data/
+data/simulated_adni_oasis/
 ├── csv/
 │   └── real_cognitive_data_complete.csv    # داده‌های شناختی
 ├── images/
@@ -116,7 +116,7 @@ python scripts/train_with_real_data.py
 python scripts/train_with_real_data.py
 
 # استفاده از فایل داده خاص
-python scripts/train_with_real_data.py --data-file ../data/real_data/csv/real_cognitive_data_complete.csv
+python scripts/train_with_real_data.py --data-file ../data/simulated_adni_oasis/csv/real_cognitive_data_complete.csv
 
 # تنظیمات آموزش سفارشی
 python scripts/train_with_real_data.py \
@@ -302,7 +302,7 @@ npm run dev
 
 2. **گزارش بالینی**: `models/real_data_trained/clinical_report_*.txt`
 
-3. **Metadata داده‌ها**: `data/real_data/collection_metadata.json`
+3. **Metadata داده‌ها**: `data/simulated_adni_oasis/collection_metadata.json`
 
 ### استانداردهای دقت
 

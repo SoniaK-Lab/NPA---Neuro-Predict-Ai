@@ -19,7 +19,7 @@
 #### Data Source:
 - Reads directly from CSV files:
   - `data/data/csv/sample_dataset_complete.csv` (Synthetic)
-  - `data/real_data/csv/real_dataset_complete.csv` (Real)
+  - `data/simulated_adni_oasis/csv/real_dataset_complete.csv` (Real)
 - Includes **ALL features and detailed information**:
   - Cognitive scores (MMSE, MoCA, Memory, Attention, Executive Function)
   - Biomarkers (Amyloid-Beta, Tau Protein, Dopamine, APOE ε4)
