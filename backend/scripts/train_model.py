@@ -1,196 +1,154 @@
-"""
-Training Script for AI Models
-Trains the multi-modal neural network on real data with clinical validation
-"""
-import sys
-import argparse
-import logging
-from pathlib import Path
-from datetime import datetime
+"""Train NeuroPredict-AI using the maintained trainer and held-out validation pipeline.
 
-# Add parent directory to path
-sys.path.insert(0, str(Path(__file__).parent.parent))
+The input CSV must contain clinical feature columns plus binary
+`alzheimer_label` and `parkinson_label` columns. Patient-level splitting is
+used automatically when `patient_id` is present.
+"""
+import argparse
+import json
+import logging
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
 
 import torch
-from app.services.training import DataLoader, ModelTrainer, ModelEvaluator, ModelRegistry
-from app.services.ai_model_service import MultiModalNeuralNetwork
-from app.core.config import settings
+import pandas as pd
+import numpy as np
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.FileHandler('logs/training.log'),
-        logging.StreamHandler()
-    ]
-)
-logger = logging.getLogger(__name__)
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from app.core.config import settings
+from app.services.training.trainer import ModelTrainer
+from app.services.training.validator import ClinicalValidator
+from app.services.feature_preprocessing import copy_checkpoint
+
+logger = logging.getLogger("neuropredict.training")
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--csv-file", required=True, help="Labeled clinical training CSV")
+    parser.add_argument("--epochs", type=int, default=100)
+    parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--learning-rate", type=float, default=1e-3)
+    parser.add_argument("--weight-decay", type=float, default=1e-5)
+    parser.add_argument("--patience", type=int, default=10)
+    parser.add_argument("--test-size", type=float, default=0.2)
+    parser.add_argument("--val-size", type=float, default=0.1)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--model-dir", default=None)
+    parser.add_argument(
+        "--set-active",
+        action="store_true",
+        help="Promote the evaluated checkpoint to ENSEMBLE_MODEL_PATH",
+    )
+    args = parser.parse_args()
+
+    if args.epochs < 1 or args.batch_size < 1 or args.patience < 1:
+        parser.error("epochs, batch-size, and patience must be positive")
+    if not 0 < args.test_size < 1 or not 0 < args.val_size < 1:
+        parser.error("test-size and val-size must each be between 0 and 1")
+    if args.test_size + args.val_size >= 1:
+        parser.error("test-size + val-size must be less than 1")
+    if args.learning_rate <= 0 or args.weight_decay < 0:
+        parser.error("learning-rate must be positive and weight-decay non-negative")
+    return args
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Train AI Model for NeuroPredict-AI')
-    parser.add_argument('--data-dir', type=str, default=None,
-                       help='Directory containing CSV data files')
-    parser.add_argument('--csv-file', type=str, default=None,
-                       help='Path to CSV file with training data')
-    parser.add_argument('--epochs', type=int, default=100,
-                       help='Number of training epochs')
-    parser.add_argument('--batch-size', type=int, default=32,
-                       help='Batch size for training')
-    parser.add_argument('--learning-rate', type=float, default=0.001,
-                       help='Learning rate')
-    parser.add_argument('--weight-decay', type=float, default=1e-5,
-                       help='Weight decay for regularization')
-    parser.add_argument('--patience', type=int, default=10,
-                       help='Early stopping patience')
-    parser.add_argument('--train-ratio', type=float, default=0.7,
-                       help='Training set ratio')
-    parser.add_argument('--val-ratio', type=float, default=0.15,
-                       help='Validation set ratio')
-    parser.add_argument('--test-ratio', type=float, default=0.15,
-                       help='Test set ratio')
-    parser.add_argument('--model-dir', type=str, default=None,
-                       help='Directory to save models')
-    parser.add_argument('--version', type=str, default=None,
-                       help='Model version (auto-generated if not provided)')
-    parser.add_argument('--description', type=str, default=None,
-                       help='Model description')
-    parser.add_argument('--set-active', action='store_true',
-                       help='Set this model as active after training')
-    
-    args = parser.parse_args()
-    
-    # Create logs directory
-    Path("logs").mkdir(parents=True, exist_ok=True)
-    
-    # Create models directory
-    model_dir = Path(args.model_dir) if args.model_dir else Path("models")
-    model_dir.mkdir(parents=True, exist_ok=True)
-    
-    logger.info("=" * 80)
-    logger.info("NEUROPREDICT-AI MODEL TRAINING")
-    logger.info("=" * 80)
-    logger.info(f"Data directory: {args.data_dir}")
-    logger.info(f"CSV file: {args.csv_file}")
-    logger.info(f"Epochs: {args.epochs}")
-    logger.info(f"Batch size: {args.batch_size}")
-    logger.info(f"Learning rate: {args.learning_rate}")
-    logger.info(f"Train/Val/Test ratio: {args.train_ratio}/{args.val_ratio}/{args.test_ratio}")
-    logger.info("=" * 80)
-    
-    # Check device
+    args = parse_args()
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    csv_path = Path(args.csv_file)
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"Training CSV not found: {csv_path}")
+
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    logger.info(f"Using device: {device}")
-    
-    # Load data
-    logger.info("Loading data...")
-    data_loader = DataLoader(data_dir=args.data_dir)
-    
-    if args.csv_file:
-        df = data_loader.load_from_csv(args.csv_file)
-    else:
-        df = data_loader.load_from_csv()
-    
-    # Preprocess data
-    logger.info("Preprocessing data...")
-    features, alzheimer_labels, parkinson_labels = data_loader.preprocess_data(df)
-    
-    # Split data
-    logger.info("Splitting data...")
-    data_splits = data_loader.split_data(
-        features, alzheimer_labels, parkinson_labels,
-        train_ratio=args.train_ratio,
-        val_ratio=args.val_ratio,
-        test_ratio=args.test_ratio
+    model_dir = Path(args.model_dir) if args.model_dir else Path(settings.MODELS_DIR)
+    model_dir.mkdir(parents=True, exist_ok=True)
+
+    frame = pd.read_csv(csv_path)
+    required_labels = {"alzheimer_label", "parkinson_label"}
+    missing_labels = required_labels.difference(frame.columns)
+    if missing_labels:
+        raise ValueError(f"Training CSV is missing required label columns: {sorted(missing_labels)}")
+    for label in sorted(required_labels):
+        values = pd.to_numeric(frame[label], errors="coerce").to_numpy(dtype=float)
+        if not np.isfinite(values).all() or not np.isin(values, [0.0, 1.0]).all():
+            raise ValueError(f"{label} must contain only finite binary values (0 or 1)")
+        if len(np.unique(values)) < 2:
+            raise ValueError(f"{label} must contain both positive and negative examples")
+
+    trainer = ModelTrainer(input_dim=50, device=device)
+    trainer.models_dir = model_dir
+    train_loader, val_loader, test_loader = trainer.prepare_data(
+        str(csv_path),
+        test_size=args.test_size,
+        val_size=args.val_size,
+        random_seed=args.seed,
+        batch_size=args.batch_size,
     )
-    
-    # Create data loaders
-    logger.info("Creating data loaders...")
-    dataloaders = data_loader.create_dataloaders(
-        data_splits, batch_size=args.batch_size
-    )
-    
-    # Initialize model
-    logger.info("Initializing model...")
-    input_dim = features.shape[1]
-    model = MultiModalNeuralNetwork(input_dim=input_dim)
-    model.to(device)
-    
-    # Initialize trainer
-    trainer = ModelTrainer(model, device, model_dir=model_dir)
-    
-    # Train model
-    logger.info("Starting training...")
-    training_results = trainer.train(
-        dataloaders['train'],
-        dataloaders['val'],
+    if trainer.scaler is None:
+        raise RuntimeError("Training scaler was not fitted; refusing to save a checkpoint")
+
+    trainer.train(
+        train_loader,
+        val_loader,
         epochs=args.epochs,
         learning_rate=args.learning_rate,
         weight_decay=args.weight_decay,
-        patience=args.patience
+        early_stopping_patience=args.patience,
+        seed=args.seed,
     )
-    
-    # Load best model
-    if training_results['best_model_path']:
-        logger.info(f"Loading best model from {training_results['best_model_path']}")
-        model.load_state_dict(torch.load(training_results['best_model_path'], map_location=device))
-    
-    # Evaluate on test set
-    logger.info("Evaluating on test set...")
-    evaluator = ModelEvaluator()
-    test_metrics = evaluator.evaluate_model(model, dataloaders['test'], device)
-    
-    # Generate clinical report
-    report = evaluator.generate_clinical_report(test_metrics)
-    logger.info("\n" + report)
-    
-    # Save report
-    report_path = model_dir / f"clinical_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
-    with open(report_path, 'w') as f:
-        f.write(report)
-    logger.info(f"Saved clinical report to {report_path}")
-    
-    # Register model
-    logger.info("Registering model...")
-    registry = ModelRegistry(model_dir / "registry.json")
-    
-    model_metrics = {
-        'training': {
-            'best_val_loss': training_results['best_val_loss'],
-            'epochs_trained': len(training_results['training_history']['train_loss'])
-        },
-        'test': test_metrics
-    }
-    
-    version = registry.register_model(
-        training_results['best_model_path'],
-        model_metrics,
-        version=args.version,
-        description=args.description
+
+    # Save the best in-memory weights and the exact train-fitted preprocessing
+    # parameters together. Inference verifies the sidecar against this checkpoint.
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    checkpoint_name = f"neuropredict_{timestamp}.pth"
+    trainer.save_model(checkpoint_name, metadata={
+        "training_csv": csv_path.name,
+        "training_seed": args.seed,
+        "device": str(device),
+        "synthetic_data": False,
+        "intended_use": "research_only_pending_external_clinical_validation",
+    })
+    checkpoint_path = model_dir / checkpoint_name
+
+    validator = ClinicalValidator()
+    validation = validator.validate_model(
+        trainer.model,
+        test_loader,
+        device,
+        subgroup_features=trainer.test_subgroups,
     )
-    
-    # Set as active if requested
+    report = validator.generate_validation_report(
+        save_path=str(model_dir / f"validation_{timestamp}.txt")
+    )
+    metrics_path = model_dir / f"validation_{timestamp}.json"
+    metrics_path.write_text(json.dumps({
+        "checkpoint": checkpoint_name,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "seed": args.seed,
+        "split_method": trainer.split_method,
+        "validation": validation,
+        "clinical_status": "research_only_not_clinically_validated",
+    }, indent=2, allow_nan=False))
+
+    logger.info("Saved checkpoint: %s", checkpoint_path)
+    logger.info("Saved validation metrics: %s", metrics_path)
+    logger.info("\n%s", report)
+
     if args.set_active:
-        registry.set_active_model(version)
-        logger.info(f"Set model version {version} as active")
-    
-    # Copy best model to default location if it's the active model
-    if args.set_active and training_results['best_model_path']:
-        default_model_path = Path(settings.ENSEMBLE_MODEL_PATH)
-        from app.services.feature_preprocessing import copy_checkpoint
-        copy_checkpoint(training_results['best_model_path'], default_model_path)
-        logger.info(f"Copied model to default location: {default_model_path}")
-    
-    logger.info("=" * 80)
-    logger.info("TRAINING COMPLETE!")
-    logger.info("=" * 80)
-    logger.info(f"Best model: {training_results['best_model_path']}")
-    logger.info(f"Model version: {version}")
-    logger.info(f"Test metrics saved to: {report_path}")
-    logger.info("=" * 80)
+        destination = Path(settings.ENSEMBLE_MODEL_PATH)
+        copy_checkpoint(checkpoint_path, destination)
+        logger.warning(
+            "Checkpoint promoted to %s. This is a technical activation only; "
+            "it is not evidence of clinical validation or authorization for care.",
+            destination,
+        )
 
 
 if __name__ == "__main__":
     main()
-
