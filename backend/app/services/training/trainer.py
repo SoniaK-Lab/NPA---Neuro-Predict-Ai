@@ -95,7 +95,8 @@ class ModelTrainer:
                     data_path: str,
                     test_size: float = 0.2,
                     val_size: float = 0.1,
-                    random_seed: int = 42) -> Tuple[DataLoader, DataLoader, DataLoader]:
+                    random_seed: int = 42,
+                    batch_size: int = 32) -> Tuple[DataLoader, DataLoader, DataLoader]:
         """
         Load and prepare training data
         
@@ -108,6 +109,11 @@ class ModelTrainer:
         Returns:
             Tuple of (train_loader, val_loader, test_loader)
         """
+        if batch_size < 1:
+            raise ValueError("batch_size must be positive")
+        if not 0 < test_size < 1 or not 0 < val_size < 1 or test_size + val_size >= 1:
+            raise ValueError("test_size and val_size must be positive and sum to less than 1")
+
         logger.info(f"Loading data from {data_path}")
 
         # Load data
@@ -207,9 +213,9 @@ class ModelTrainer:
         )
         
         # Create data loaders
-        train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True, num_workers=2)
-        val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False, num_workers=2)
-        test_loader = DataLoader(test_dataset, batch_size=32, shuffle=False, num_workers=2)
+        train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=0)
+        val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False, num_workers=0)
+        test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False, num_workers=0)
         
         logger.info(
             f"Data split ({self.split_method}, seed={random_seed}): "
