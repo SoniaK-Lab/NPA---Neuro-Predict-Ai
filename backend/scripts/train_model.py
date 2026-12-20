@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import torch
+import pandas as pd
+import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -67,12 +69,26 @@ def main():
     model_dir = Path(args.model_dir) if args.model_dir else Path(settings.MODELS_DIR)
     model_dir.mkdir(parents=True, exist_ok=True)
 
+    frame = pd.read_csv(csv_path)
+    required_labels = {"alzheimer_label", "parkinson_label"}
+    missing_labels = required_labels.difference(frame.columns)
+    if missing_labels:
+        raise ValueError(f"Training CSV is missing required label columns: {sorted(missing_labels)}")
+    for label in sorted(required_labels):
+        values = pd.to_numeric(frame[label], errors="coerce").to_numpy(dtype=float)
+        if not np.isfinite(values).all() or not np.isin(values, [0.0, 1.0]).all():
+            raise ValueError(f"{label} must contain only finite binary values (0 or 1)")
+        if len(np.unique(values)) < 2:
+            raise ValueError(f"{label} must contain both positive and negative examples")
+
     trainer = ModelTrainer(input_dim=50, device=device)
+    trainer.models_dir = model_dir
     train_loader, val_loader, test_loader = trainer.prepare_data(
         str(csv_path),
         test_size=args.test_size,
         val_size=args.val_size,
         random_seed=args.seed,
+        batch_size=args.batch_size,
     )
     if trainer.scaler is None:
         raise RuntimeError("Training scaler was not fitted; refusing to save a checkpoint")
