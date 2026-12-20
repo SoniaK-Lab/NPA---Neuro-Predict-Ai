@@ -1,0 +1,59 @@
+{
+  "_instructions": "Copy this file to trl5_evidence.json only after each item is supported by auditable evidence. Do not fill with targets, estimates, or synthetic results.",
+  "intended_use": "clinical decision support",
+  "external_validation": [
+    {
+      "disease": "alzheimer",
+      "cohort_id": "",
+      "data_source": "",
+      "independent_of_training": false,
+      "n": null,
+      "auc": null,
+      "auc_ci_low": null,
+      "sensitivity": null,
+      "specificity": null,
+      "ece": null,
+      "subgroup_auc_gap": null,
+      "blinded": false,
+      "protocol_id": ""
+    },
+    {
+      "disease": "parkinson",
+      "cohort_id": "",
+      "data_source": "",
+      "independent_of_training": false,
+      "n": null,
+      "auc": null,
+      "auc_ci_low": null,
+      "sensitivity": null,
+      "specificity": null,
+      "ece": null,
+      "subgroup_auc_gap": null,
+      "blinded": false,
+      "protocol_id": ""
+    }
+  ],
+  "baseline_comparison": {
+    "alzheimer": { "deep_model_justified": false },
+    "parkinson": { "deep_model_justified": false }
+  },
+  "drift": {
+    "reference_file": "",
+    "psi_alert_threshold": null
+  },
+  "integration": {
+    "environment": "",
+    "e2e_passed": false,
+    "load_test_passed": false,
+    "ci_run_url": ""
+  },
+  "explainability": {
+    "method": "",
+    "api_output_verified": false,
+    "validation_report": ""
+  },
+  "ethics": {
+    "status": "pending",
+    "irb_or_dua_reference": ""
+  }
+}
