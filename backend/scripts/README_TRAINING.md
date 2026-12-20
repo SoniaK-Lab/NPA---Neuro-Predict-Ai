@@ -1,89 +1,65 @@
-# Training Scripts - راهنمای استفاده
+# NeuroPredict-AI model training
 
-## آموزش مدل
+## Research training pipeline
 
-برای آموزش مدل با داده‌های واقعی:
+The maintained training CLI is:
 
 ```bash
 cd backend
-python scripts/train_model.py
+python scripts/train_model.py --csv-file data/your_labeled_cohort.csv
 ```
 
-### مثال‌های استفاده:
+The CSV must contain the 50-feature clinical schema expected by
+`app/services/feature_preprocessing.py`, plus both binary target columns:
 
-#### آموزش با تنظیمات پیش‌فرض:
-```bash
-python scripts/train_model.py
-```
+- `alzheimer_label`: 0 or 1
+- `parkinson_label`: 0 or 1
 
-#### آموزش با پارامترهای سفارشی:
-```bash
-python scripts/train_model.py \
-    --epochs 200 \
-    --batch-size 64 \
-    --learning-rate 0.0001 \
-    --patience 20 \
-    --set-active
-```
+Both targets must contain positive and negative examples. Include a stable
+`patient_id` column whenever patients have repeated visits; the trainer then
+keeps all visits from one patient in the same split to reduce patient leakage.
+Without patient IDs, the pipeline logs a warning and uses row-level splitting.
 
-#### آموزش با فایل داده خاص:
+Example with explicit settings:
+
 ```bash
 python scripts/train_model.py \
-    --csv-file path/to/your/data.csv \
-    --epochs 100 \
-    --set-active
+  --csv-file data/your_labeled_cohort.csv \
+  --epochs 100 \
+  --batch-size 32 \
+  --learning-rate 0.0001 \
+  --test-size 0.2 \
+  --val-size 0.1 \
+  --seed 42
 ```
 
-## ارزیابی مدل
+The preprocessing scaler is fitted on the training partition only. The saved
+checkpoint has a matching preprocessing sidecar whose feature schema and
+SHA-256 checkpoint digest are checked at inference time. A held-out test
+partition is evaluated after training, with subgroup metrics when age/gender
+columns are present.
 
-برای ارزیابی مدل آموزش دیده:
+Use `--set-active` only after a research review:
 
 ```bash
-python scripts/evaluate_model.py --model-version <version>
+python scripts/train_model.py --csv-file data/your_labeled_cohort.csv --set-active
 ```
 
-### مثال‌های استفاده:
+This flag copies the checkpoint and its verified preprocessing sidecar to the
+configured inference path. It is a technical promotion, not clinical approval.
 
-#### ارزیابی مدل فعال:
-```bash
-python scripts/evaluate_model.py
-```
+## Synthetic data
 
-#### ارزیابی مدل خاص:
-```bash
-python scripts/evaluate_model.py --model-version 20240101_120000
-```
+`generate_synthetic_data_and_train.py` is for creating demonstration data
+only. Synthetic data must not be used to claim model performance, clinical
+validity, or to promote a checkpoint for patient care.
 
-#### ارزیابی با فایل تست:
-```bash
-python scripts/evaluate_model.py \
-    --model-path models/best_model_20240101_120000.pth \
-    --csv-file data/test_data.csv \
-    --threshold 0.5
-```
+## Important limitations
 
-## خروجی‌ها
-
-### پس از آموزش:
-- مدل: `models/best_model_<timestamp>.pth`
-- معیارها: `models/training_metrics_<timestamp>.json`
-- گزارش: `models/clinical_report_<timestamp>.txt`
-- Registry: `models/registry.json`
-
-### پس از ارزیابی:
-- گزارش: `models/evaluation_report_<timestamp>.txt`
-- معیارها: `models/evaluation_metrics_<timestamp>.json`
-
-## نکات مهم
-
-1. اطمینان حاصل کنید که داده‌ها در مسیر صحیح موجود است
-2. برای production، از داده‌های واقعی با رضایت بیمار استفاده کنید
-3. مدل‌ها به صورت خودکار در registry ثبت می‌شوند
-4. از `--set-active` برای فعال کردن مدل استفاده کنید
-
-## کمک
-
-برای مشاهده راهنمای کامل:
-- `backend/docs/TRAINING_GUIDE.md` (انگلیسی)
-- `backend/docs/TRAINING_IMPLEMENTATION_FA.md` (فارسی)
-
+- Training and held-out metrics are research evidence, not proof of clinical
+  utility or regulatory clearance.
+- Use consented, representative, appropriately governed cohorts and an
+  independent external validation cohort before considering clinical use.
+- Report calibration, subgroup performance, missingness, and dataset shift.
+- A model checkpoint should not be used as a diagnosis or to make treatment
+  decisions without prospective clinical validation and appropriate oversight.
