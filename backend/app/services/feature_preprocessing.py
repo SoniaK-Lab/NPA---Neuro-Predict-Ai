@@ -1,6 +1,7 @@
 """Shared feature order and checkpoint-bound preprocessing for model training and inference."""
 import hashlib
 import json
+from numbers import Real
 from pathlib import Path
 import numpy as np
 
@@ -17,17 +18,57 @@ FEATURE_NAMES = tuple(CLINICAL_DEFAULTS) + tuple(f"imaging_feature_{i}" for i in
 DEFAULTS = {**CLINICAL_DEFAULTS, **{name: 0.0 for name in FEATURE_NAMES[len(CLINICAL_DEFAULTS):]}}
 
 
+def _clinical_number(name, value):
+    """Validate a scalar before it enters the model feature vector."""
+    if name == "apoe_e4_status":
+        if isinstance(value, (bool, np.bool_)):
+            return float(value)
+        if isinstance(value, Real) and not isinstance(value, (bool, np.bool_)) and value in (0, 1):
+            return float(value)
+        raise ValueError("apoe_e4_status must be a boolean or 0/1")
+
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, Real):
+        raise ValueError(f"{name} must be a finite non-negative number")
+    numeric = float(value)
+    if not np.isfinite(numeric) or numeric < 0:
+        raise ValueError(f"{name} must be a finite non-negative number")
+
+    limits = {
+        "age": 130.0,
+        "mmse_score": 30.0,
+        "moca_score": 30.0,
+        "memory_score": 100.0,
+        "attention_score": 100.0,
+        "executive_function_score": 100.0,
+    }
+    maximum = limits.get(name)
+    if maximum is not None and numeric > maximum:
+        raise ValueError(f"{name} must be between 0 and {maximum:g}")
+    return numeric
+
+
 def patient_vector(data):
+    """Create the fixed-order feature vector, rejecting malformed clinical inputs."""
     values = dict(DEFAULTS)
+    gender = data.get("gender")
+    if gender not in (None, "male", "female"):
+        raise ValueError("gender must be 'male' or 'female'")
+    values["gender_encoded"] = float(gender == "male")
+
     for name in CLINICAL_DEFAULTS:
-        if name != "gender_encoded" and data.get(name) is not None:
-            values[name] = data[name]
-    values["gender_encoded"] = float(data.get("gender") == "male")
-    imaging = np.asarray(data.get("imaging_features", np.zeros(32)), dtype=np.float32)
+        if name == "gender_encoded" or data.get(name) is None:
+            continue
+        values[name] = _clinical_number(name, data[name])
+
+    try:
+        imaging = np.asarray(data.get("imaging_features", np.zeros(32)), dtype=np.float32)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("imaging_features must contain 32 finite numeric values") from exc
     if imaging.shape != (32,) or not np.isfinite(imaging).all():
-        raise ValueError("imaging_features must contain 32 finite values")
+        raise ValueError("imaging_features must contain 32 finite numeric values")
     for i, value in enumerate(imaging):
         values[f"imaging_feature_{i}"] = value
+
     result = np.asarray([values[name] for name in FEATURE_NAMES], dtype=np.float32)
     if not np.isfinite(result).all():
         raise ValueError("Features must be finite")
