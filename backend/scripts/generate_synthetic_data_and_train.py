@@ -1,34 +1,17 @@
+"""Generate clearly labeled synthetic demonstration data.
+
+This utility intentionally does not train or activate model checkpoints.
+Synthetic labels are generated from hand-authored distributions and are not
+evidence of clinical performance.
 """
-Generate Synthetic Training Data and Train a Model
-Creates realistic synthetic medical data and trains an AI model for demonstration
-"""
-import sys
 import argparse
 import logging
 from pathlib import Path
-import pandas as pd
+
 import numpy as np
-from datetime import datetime
-from typing import Dict, List
+import pandas as pd
 
-# Add parent directory to path
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
-import torch
-from app.services.training import DataLoader, ModelTrainer, ModelEvaluator, ModelRegistry
-from app.services.ai_model_service import MultiModalNeuralNetwork
-from app.core.config import settings
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.FileHandler('logs/training.log'),
-        logging.StreamHandler()
-    ]
-)
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("neuropredict.synthetic")
 
 
 def generate_synthetic_data(n_samples: int = 1000, seed: int = 42) -> pd.DataFrame:
@@ -145,170 +128,28 @@ def generate_synthetic_data(n_samples: int = 1000, seed: int = 42) -> pd.DataFra
     return df
 
 
+
 def main():
-    parser = argparse.ArgumentParser(
-        description='Generate synthetic data and train AI model for NeuroPredict-AI'
-    )
-    parser.add_argument('--samples', type=int, default=1000,
-                       help='Number of synthetic samples to generate')
-    parser.add_argument('--epochs', type=int, default=50,
-                       help='Number of training epochs')
-    parser.add_argument('--batch-size', type=int, default=32,
-                       help='Batch size for training')
-    parser.add_argument('--learning-rate', type=float, default=0.001,
-                       help='Learning rate')
-    parser.add_argument('--output-dir', type=str, default=None,
-                       help='Output directory for data and models')
-    parser.add_argument('--skip-training', action='store_true',
-                       help='Skip training and only generate data')
-    parser.add_argument('--set-active', action='store_true',
-                       help='Set trained model as active')
-    
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--samples", type=int, default=1000)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--output-dir", default="data/synthetic")
     args = parser.parse_args()
-    
-    # Create directories
-    output_dir = Path(args.output_dir) if args.output_dir else Path("data/synthetic")
+    if args.samples < 30:
+        parser.error("--samples must be at least 30")
+
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "csv").mkdir(parents=True, exist_ok=True)
-    
-    Path("logs").mkdir(parents=True, exist_ok=True)
-    Path("models").mkdir(parents=True, exist_ok=True)
-    
-    logger.info("=" * 80)
-    logger.info("SYNTHETIC DATA GENERATION AND MODEL TRAINING")
-    logger.info("=" * 80)
-    logger.info(f"Samples: {args.samples}")
-    logger.info(f"Epochs: {args.epochs}")
-    logger.info(f"Batch size: {args.batch_size}")
-    logger.info(f"Output directory: {output_dir}")
-    logger.info("=" * 80)
-    
-    # Generate synthetic data
-    df = generate_synthetic_data(n_samples=args.samples)
-    
-    # Save synthetic data
-    csv_path = output_dir / "csv" / "synthetic_dataset.csv"
-    df.to_csv(csv_path, index=False)
-    logger.info(f"Saved synthetic data to {csv_path}")
-    
-    if args.skip_training:
-        logger.info("Skipping training (--skip-training flag set)")
-        return
-    
-    # Check device
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    logger.info(f"Using device: {device}")
-    
-    # Initialize data loader
-    data_loader = DataLoader(data_dir=str(output_dir / "csv"))
-    
-    # Preprocess data
-    logger.info("Preprocessing data...")
-    features, alzheimer_labels, parkinson_labels = data_loader.preprocess_data(df)
-    
-    # Split data
-    logger.info("Splitting data...")
-    data_splits = data_loader.split_data(
-        features, alzheimer_labels, parkinson_labels,
-        train_ratio=0.7,
-        val_ratio=0.15,
-        test_ratio=0.15
+    df = generate_synthetic_data(n_samples=args.samples, seed=args.seed)
+    output_path = output_dir / "synthetic_dataset.csv"
+    df.to_csv(output_path, index=False)
+    logger.warning(
+        "Wrote synthetic demonstration data to %s. This file must not be used "
+        "for clinical validation, performance claims, or checkpoint activation.",
+        output_path,
     )
-    
-    # Create data loaders
-    logger.info("Creating data loaders...")
-    dataloaders = data_loader.create_dataloaders(
-        data_splits, batch_size=args.batch_size
-    )
-    
-    # Initialize model
-    logger.info("Initializing model...")
-    input_dim = features.shape[1]
-    model = MultiModalNeuralNetwork(input_dim=input_dim)
-    model.to(device)
-    
-    # Initialize trainer
-    model_dir = Path("models")
-    trainer = ModelTrainer(model, device, model_dir=model_dir)
-    
-    # Train model
-    logger.info("Starting training...")
-    training_results = trainer.train(
-        dataloaders['train'],
-        dataloaders['val'],
-        epochs=args.epochs,
-        learning_rate=args.learning_rate,
-        patience=10
-    )
-    
-    # Load best model
-    if training_results['best_model_path']:
-        logger.info(f"Loading best model from {training_results['best_model_path']}")
-        model.load_state_dict(torch.load(training_results['best_model_path'], map_location=device))
-    else:
-        logger.warning("No best model found, using current model state")
-    
-    # Evaluate on test set
-    logger.info("Evaluating on test set...")
-    evaluator = ModelEvaluator()
-    test_metrics = evaluator.evaluate_model(model, dataloaders['test'], device)
-    
-    # Generate clinical report
-    report = evaluator.generate_clinical_report(test_metrics)
-    logger.info("\n" + report)
-    
-    # Save report
-    report_path = model_dir / f"clinical_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
-    with open(report_path, 'w') as f:
-        f.write(report)
-    logger.info(f"Saved clinical report to {report_path}")
-    
-    # Register model
-    logger.info("Registering model...")
-    registry = ModelRegistry(model_dir / "registry.json")
-    
-    model_metrics = {
-        'training': {
-            'best_val_loss': training_results['best_val_loss'],
-            'epochs_trained': len(training_results['training_history']['train_loss'])
-        },
-        'test': test_metrics
-    }
-    
-    version = registry.register_model(
-        Path(training_results['best_model_path']),
-        model_metrics,
-        version=f"synthetic_{datetime.now().strftime('%Y%m%d_%H%M%S')}",
-        description=f"Model trained on {args.samples} synthetic samples"
-    )
-    
-    # Set as active if requested
-    if args.set_active:
-        registry.set_active_model(version)
-        logger.info(f"Set model version {version} as active")
-        
-        # Copy to default location
-        if training_results['best_model_path']:
-            default_model_path = Path(settings.ENSEMBLE_MODEL_PATH)
-            import shutil
-            shutil.copy(training_results['best_model_path'], default_model_path)
-            logger.info(f"Copied model to default location: {default_model_path}")
-    
-    logger.info("=" * 80)
-    logger.info("TRAINING COMPLETE!")
-    logger.info("=" * 80)
-    logger.info(f"Best model: {training_results['best_model_path']}")
-    logger.info(f"Model version: {version}")
-    logger.info(f"Test metrics saved to: {report_path}")
-    logger.info("=" * 80)
-    logger.info("\n⚠️  IMPORTANT NOTES:")
-    logger.info("1. This model was trained on SYNTHETIC data for demonstration purposes")
-    logger.info("2. It is NOT suitable for clinical use in production")
-    logger.info("3. For production use, train on real, validated medical data")
-    logger.info("4. Clinical validation studies are required before deployment")
-    logger.info("=" * 80)
 
 
 if __name__ == "__main__":
     main()
-
