@@ -48,16 +48,29 @@ python scripts/train_model.py --csv-file data/your_labeled_cohort.csv --set-acti
 This flag copies the checkpoint and its verified preprocessing sidecar to the
 configured inference path. It is a technical promotion, not clinical approval.
 
-## Synthetic data
+## Synthetic demonstration
 
-`generate_synthetic_data_and_train.py` is for creating demonstration data
-only. Synthetic data must not be used to claim model performance, clinical
-validity, or to promote a checkpoint for patient care.
+For a reproducible software demo, generate a synthetic CSV and optionally train:
+
+```bash
+cd backend
+python scripts/generate_synthetic_data_and_train.py --samples 1000 --seed 42 --train
+```
+
+The generator creates both binary target columns, a unique synthetic
+`patient_id` per row, and 32 engineered imaging-feature placeholders required
+by the current 50-feature model. These are **not MRI-derived measurements**.
+The resulting checkpoint and metrics are artificial demonstration artifacts.
+Do not use synthetic results to claim model performance, clinical validity,
+or to promote a checkpoint for patient care.
+
+To generate the CSV without training, omit `--train`.
 
 ## Important limitations
 
-- Training and held-out metrics are research evidence, not proof of clinical
-  utility or regulatory clearance.
+- The current model consumes engineered 50-feature vectors, not raw MRI volumes.
+- Training and held-out metrics on real data are research evidence, not proof of
+  clinical utility or regulatory clearance.
 - Use consented, representative, appropriately governed cohorts and an
   independent external validation cohort before considering clinical use.
 - Report calibration, subgroup performance, missingness, and dataset shift.
