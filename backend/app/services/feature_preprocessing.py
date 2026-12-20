@@ -112,3 +112,16 @@ def copy_checkpoint(source, destination):
     shutil.copyfile(preprocessing_path(source), preprocessing_path(destination))
     shutil.copyfile(source, destination)
     load_preprocessing(destination)
+
+
+def copy_checkpoint(source, destination):
+    """Promote a checkpoint together with its verified preprocessing sidecar."""
+    import shutil
+    source, destination = Path(source), Path(destination)
+    load_preprocessing(source)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if source.resolve() == destination.resolve():
+        return
+    shutil.copyfile(preprocessing_path(source), preprocessing_path(destination))
+    shutil.copyfile(source, destination)
+    load_preprocessing(destination)
