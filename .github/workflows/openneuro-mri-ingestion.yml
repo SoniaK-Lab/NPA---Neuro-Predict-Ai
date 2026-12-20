@@ -1,0 +1,72 @@
+name: OpenNeuro Parkinson MRI download and QC
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/openneuro-parkinson-real-data-pilot]
+
+permissions:
+  contents: read
+
+jobs:
+  download-and-qc-t1w:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Verify public OpenNeuro S3 access
+        shell: bash
+        run: |
+          aws --version
+          aws s3 ls --no-sign-request s3://openneuro.org/ds005892/ | head
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download public ds005892 dataset
+        shell: bash
+        run: |
+          mkdir -p backend/data/openneuro/ds005892
+          aws s3 sync --no-sign-request --only-show-errors \
+            s3://openneuro.org/ds005892/ \
+            backend/data/openneuro/ds005892/
+          test -s backend/data/openneuro/ds005892/participants.tsv
+          test -s backend/data/openneuro/ds005892/dataset_description.json
+          mapfile -t t1w_files < <(find backend/data/openneuro/ds005892 -type f -path '*/anat/*_T1w.nii.gz' -print | sort)
+          if [ "${#t1w_files[@]}" -lt 2 ]; then
+            echo "::error::Public S3 sync did not retrieve the expected T1w NIfTI files."
+            exit 1
+          fi
+          echo "Downloaded ${#t1w_files[@]} T1w MRI files."
+          du -sh backend/data/openneuro/ds005892
+
+      - name: Install QC dependencies
+        run: python -m pip install --upgrade pip nibabel==5.3.2 numpy==2.2.6 pandas==2.2.3
+
+      - name: Validate downloaded T1w images
+        run: |
+          python backend/scripts/validate_openneuro_t1w.py \
+            --dataset-dir backend/data/openneuro/ds005892 \
+            --participants-tsv backend/data/openneuro/ds005892/participants.tsv \
+            --output-json artifacts/openneuro_t1w_qc.json
+
+      - name: Upload downloaded public dataset for retrieval
+        uses: actions/upload-artifact@v4
+        with:
+          name: openneuro-ds005892-real-mri-data
+          path: backend/data/openneuro/ds005892/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Upload aggregate QC report
+        uses: actions/upload-artifact@v4
+        with:
+          name: openneuro-parkinson-t1w-qc
+          path: artifacts/openneuro_t1w_qc.json
+          if-no-files-found: error
+          retention-days: 30
