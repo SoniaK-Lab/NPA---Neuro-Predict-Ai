@@ -58,7 +58,7 @@ jobs:
         shell: bash
         run: |
           cd backend/data/openneuro/ds005892
-          mapfile -t t1w_files < <(find sub-* -path '*/anat/*_T1w.nii.gz' -type f | sort)
+          mapfile -t t1w_files < <(find sub-* -path '*/anat/*_T1w.nii.gz' -print | sort)
           if [ "${#t1w_files[@]}" -lt 2 ]; then
             echo "::error::OpenNeuro snapshot did not provide the expected T1w file list."
             exit 1
