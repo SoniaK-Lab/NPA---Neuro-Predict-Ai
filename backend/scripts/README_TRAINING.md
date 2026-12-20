@@ -78,7 +78,36 @@ To generate the CSV without training, omit `--train`.
   decisions without prospective clinical validation and appropriate oversight.
 
 
-## OpenNeuro Parkinson MRI ingestion and QC
+## OpenNeuro Parkinson MRI download and QC
+
+The OpenNeuro ds005892 snapshot is a real, CC0-licensed BIDS MRI cohort
+containing healthy controls, Parkinson's disease with normal cognition, and
+Parkinson's disease with mild cognitive impairment. The public OpenNeuro S3
+bucket supports anonymous read access, so this workflow does not require an
+OpenNeuro API key.
+
+Run **Actions → OpenNeuro Parkinson MRI download and QC → Run workflow**.
+On success, download both artifacts:
+- `openneuro-ds005892-real-mri-data`: the downloaded BIDS dataset (temporary
+  GitHub artifact, retained for 14 days).
+- `openneuro-parkinson-t1w-qc`: aggregate file-integrity/QC report.
+
+The workflow uses `aws s3 sync --no-sign-request` against the official
+OpenNeuro public S3 bucket, validates that every participant has a readable
+T1w NIfTI image, and stores the dataset as an Actions artifact. It does not
+commit MRI data to Git. Keep a controlled research copy in approved storage
+after downloading the artifact; do not put participant-level data in source
+control or public logs.
+
+This cohort is small and single-study. It can support an exploratory
+Parkinson's research pipeline, not the independent, adequately powered
+external validation required for a TRL-5 claim. It contains no Alzheimer's
+cohort. This workflow does not extract predictive imaging features or train a
+classifier. The next modeling stage needs a documented preprocessing and
+segmentation protocol, subject-level leakage-safe splits, and a separate
+external validation cohort. Do not treat raw intensity summaries as clinical
+biomarkers or use resulting research models for patient care.
+
 
 The exploratory demographic baseline above uses only age and sex. It is not MRI
 training. The OpenNeuro GitHub mirror stores large NIfTI files as git-annex
