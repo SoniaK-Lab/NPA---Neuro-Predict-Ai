@@ -76,3 +76,28 @@ To generate the CSV without training, omit `--train`.
 - Report calibration, subgroup performance, missingness, and dataset shift.
 - A model checkpoint should not be used as a diagnosis or to make treatment
   decisions without prospective clinical validation and appropriate oversight.
+
+
+## OpenNeuro Parkinson MRI ingestion and QC
+
+The exploratory demographic baseline above uses only age and sex. It is not MRI
+training. The OpenNeuro GitHub mirror stores large NIfTI files as git-annex
+symlinks, so downloading the small GitHub metadata file alone does not provide
+the MRI payloads.
+
+A separate, manually triggered GitHub Actions workflow downloads the
+OpenNeuro ds005892 snapshot through the OpenNeuro CLI/git-annex remote and
+validates T1w NIfTI availability and basic image integrity:
+
+1. Add an OpenNeuro API key as a repository Actions secret named
+   `OPENNEURO_API_KEY`. Do not commit the key or put it in workflow inputs.
+2. Open **Actions → OpenNeuro Parkinson MRI ingestion and QC → Run workflow**.
+3. On success, download the `openneuro-parkinson-t1w-qc` artifact.
+
+The QC artifact contains aggregate counts and image-header/sample integrity
+summaries only. Raw MRI files and participant identifiers are not uploaded.
+This workflow does **not** extract predictive imaging biomarkers or train a
+classifier. The next modeling stage requires a documented neuroimaging
+preprocessing/segmentation protocol, subject-level leakage-safe validation,
+and an adequately powered cohort. Do not treat basic image statistics as
+clinical biomarkers or use resulting research models for patient care.
