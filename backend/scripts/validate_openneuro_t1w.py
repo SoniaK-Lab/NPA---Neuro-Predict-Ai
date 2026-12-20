@@ -44,7 +44,7 @@ def main() -> None:
     for row in participants.itertuples(index=False):
         participant_id = str(row.participant_id)
         image_path = by_subject[participant_id]
-        if image_path.is_symlink() or image_path.stat().st_size < 1024:
+        if not image_path.exists() or image_path.stat().st_size < 1024:
             raise ValueError(
                 f"{participant_id}: T1w file is still an annex pointer or is too small"
             )
