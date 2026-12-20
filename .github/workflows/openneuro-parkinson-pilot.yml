@@ -1,0 +1,52 @@
+name: OpenNeuro Parkinson real-data pilot
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - codex/openneuro-parkinson-real-data-pilot
+    paths:
+      - "backend/scripts/train_openneuro_parkinson_baseline.py"
+      - ".github/workflows/openneuro-parkinson-pilot.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  parkinson-demographic-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install minimal research dependencies
+        run: python -m pip install --upgrade pip pandas==2.2.3 scikit-learn==1.5.2
+
+      - name: Download pinned OpenNeuro participant metadata
+        run: |
+          mkdir -p backend/data/openneuro
+          curl --fail --location --silent --show-error \
+            "https://raw.githubusercontent.com/OpenNeuroDatasets/ds005892/7ed4a3b599f942c43308e9e8ef3249382b8bb2ea/participants.tsv" \
+            --output backend/data/openneuro/participants.tsv
+
+      - name: Run real-data exploratory baseline
+        working-directory: backend
+        run: |
+          python scripts/train_openneuro_parkinson_baseline.py \
+            --input-tsv data/openneuro/participants.tsv \
+            --output-json ../artifacts/parkinson_demographic_baseline.json
+
+      - name: Upload metrics artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openneuro-parkinson-demographic-baseline
+          path: artifacts/parkinson_demographic_baseline.json
+          if-no-files-found: error
+          retention-days: 30
