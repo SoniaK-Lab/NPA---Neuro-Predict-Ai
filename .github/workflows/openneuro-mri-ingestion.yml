@@ -1,4 +1,4 @@
-name: OpenNeuro Parkinson MRI ingestion and QC
+name: OpenNeuro Parkinson MRI download and QC
 
 on:
   workflow_dispatch:
@@ -10,66 +10,37 @@ jobs:
   download-and-qc-t1w:
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    env:
-      OPENNEURO_API_KEY: ${{ secrets.OPENNEURO_API_KEY }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Require OpenNeuro API key
+      - name: Verify public OpenNeuro S3 access
         shell: bash
         run: |
-          if [ -z "$OPENNEURO_API_KEY" ]; then
-            echo "::error::Add OPENNEURO_API_KEY as a repository Actions secret before running this workflow."
-            exit 1
-          fi
+          aws --version
+          aws s3 ls --no-sign-request s3://openneuro.org/ds005892/ | head
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Set up Deno
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-
-      - name: Install OpenNeuro and git-annex tools
+      - name: Download public ds005892 dataset
         shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes git-annex
-          deno install -A --global jsr:@openneuro/cli -n openneuro
-          mkdir -p "$HOME/.local/bin"
-          curl --fail --location --silent --show-error \
-            https://raw.githubusercontent.com/OpenNeuroOrg/openneuro/master/bin/git-annex-remote-openneuro \
-            --output "$HOME/.local/bin/git-annex-remote-openneuro"
-          chmod +x "$HOME/.local/bin/git-annex-remote-openneuro"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
-
-      - name: Authenticate and download OpenNeuro snapshot metadata
-        shell: bash
-        run: |
-          openneuro login --error-reporting false
-          openneuro download ds005892 backend/data/openneuro/ds005892
-
-      - name: Retrieve T1w MRI annex objects
-        shell: bash
-        run: |
-          cd backend/data/openneuro/ds005892
-          mapfile -t t1w_files < <(find sub-* -path '*/anat/*_T1w.nii.gz' -print | sort)
+          mkdir -p backend/data/openneuro/ds005892
+          aws s3 sync --no-sign-request --only-show-errors \
+            s3://openneuro.org/ds005892/ \
+            backend/data/openneuro/ds005892/
+          test -s backend/data/openneuro/ds005892/participants.tsv
+          test -s backend/data/openneuro/ds005892/dataset_description.json
+          mapfile -t t1w_files < <(find backend/data/openneuro/ds005892 -type f -path '*/anat/*_T1w.nii.gz' -print | sort)
           if [ "${#t1w_files[@]}" -lt 2 ]; then
-            echo "::error::OpenNeuro snapshot did not provide the expected T1w file list."
+            echo "::error::Public S3 sync did not retrieve the expected T1w NIfTI files."
             exit 1
           fi
-          git annex get -- "${t1w_files[@]}"
-          for file in "${t1w_files[@]}"; do
-            if [ ! -s "$file" ]; then
-              echo "::error::Missing annex content for $file"
-              exit 1
-            fi
-          done
+          echo "Downloaded ${#t1w_files[@]} T1w MRI files."
+          du -sh backend/data/openneuro/ds005892
 
       - name: Install QC dependencies
         run: python -m pip install --upgrade pip nibabel==5.3.2 numpy==2.2.6 pandas==2.2.3
@@ -80,6 +51,15 @@ jobs:
             --dataset-dir backend/data/openneuro/ds005892 \
             --participants-tsv backend/data/openneuro/ds005892/participants.tsv \
             --output-json artifacts/openneuro_t1w_qc.json
+
+      - name: Upload downloaded public dataset for retrieval
+        uses: actions/upload-artifact@v4
+        with:
+          name: openneuro-ds005892-real-mri-data
+          path: backend/data/openneuro/ds005892/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
 
       - name: Upload aggregate QC report
         uses: actions/upload-artifact@v4
