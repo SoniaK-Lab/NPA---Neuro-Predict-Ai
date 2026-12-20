@@ -39,7 +39,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes git-annex
-          deno install --global --allow-all --name openneuro jsr:@openneuro/cli
+          deno install -A --global jsr:@openneuro/cli -n openneuro
           mkdir -p "$HOME/.local/bin"
           curl --fail --location --silent --show-error \
             https://raw.githubusercontent.com/OpenNeuroOrg/openneuro/master/bin/git-annex-remote-openneuro \
