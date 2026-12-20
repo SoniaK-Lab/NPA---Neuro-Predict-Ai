@@ -2,6 +2,8 @@ name: OpenNeuro Parkinson MRI download and QC
 
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/openneuro-parkinson-real-data-pilot]
 
 permissions:
   contents: read
