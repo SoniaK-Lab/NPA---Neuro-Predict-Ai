@@ -8,7 +8,7 @@ import PatientDetailPage from './pages/PatientDetailPage'
 import PredictionPage from './pages/PredictionPage'
 import PredictionResultPage from './pages/PredictionResultPage'
 
-// Lazy-loaded pages (code splitting) — reduce initial bundle size
+// Lazy-loaded pages keep the unified application shell lightweight.
 const ReportsPage = lazy(() => import('./pages/ReportsPage'))
 const LongitudinalPage = lazy(() => import('./pages/LongitudinalPage'))
 const PopulationAnalysisPage = lazy(() => import('./pages/PopulationAnalysisPage'))
@@ -17,8 +17,8 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 
 function PageLoader() {
   return (
-    <div className="flex items-center justify-center min-h-[200px]">
-      <div className="inline-block animate-spin rounded-full h-10 w-10 border-4 border-primary-600 border-t-transparent" />
+    <div className="flex min-h-[200px] items-center justify-center" role="status" aria-label="Loading page">
+      <div className="inline-block h-10 w-10 animate-spin rounded-full border-4 border-primary-600 border-t-transparent" />
       <span className="sr-only">Loading...</span>
     </div>
   )
@@ -29,7 +29,6 @@ function App() {
     <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-
         <Route path="/" element={<Layout />}>
           <Route index element={<DashboardPage />} />
           <Route path="patients" element={<PatientsPage />} />
@@ -43,11 +42,19 @@ function App() {
           <Route path="settings" element={<SettingsPage />} />
         </Route>
 
-        <Route path="*" element={<Navigate to="/" />} />
+        {/* Compatibility redirects keep older dashboard bookmarks inside the
+            single supported frontend instead of opening a second application. */}
+        <Route path="/admin" element={<Navigate to="/" replace />} />
+        <Route path="/admin/reports" element={<Navigate to="/reports" replace />} />
+        <Route path="/admin/longitudinal" element={<Navigate to="/longitudinal" replace />} />
+        <Route path="/admin/disease-tracking" element={<Navigate to="/longitudinal" replace />} />
+        <Route path="/admin/data-fusion" element={<Navigate to="/reports" replace />} />
+        <Route path="/admin/models" element={<Navigate to="/models" replace />} />
+        <Route path="/admin/settings" element={<Navigate to="/settings" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
   )
 }
 
 export default App
-
