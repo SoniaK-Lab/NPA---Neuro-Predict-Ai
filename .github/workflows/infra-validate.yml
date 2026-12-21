@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, develop]
     paths:
-      - "docker-compose.yml"
+      - "docker-compose.yml"\n      - ".env.example"
       - "docker-compose.prod.yml"
       - "monitoring/**"
       - "nginx/**"
