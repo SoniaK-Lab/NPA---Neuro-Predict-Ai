@@ -70,13 +70,15 @@ class PredictionRequest(BaseModel):
 class AlzheimerPrediction(BaseModel):
     risk_score: float = Field(..., ge=0.0, le=1.0)
     risk_level: RiskLevel
-    confidence: float = Field(..., ge=0.0, le=1.0)
+    confidence: float = Field(..., ge=0.0, le=1.0, description="Uncalibrated score extremity unless confidence_method indicates a validated calibration.")
+    confidence_method: Optional[str] = Field(None, description="Method used to produce the confidence field; absence means legacy/unknown.")
 
 
 class ParkinsonPrediction(BaseModel):
     risk_score: float = Field(..., ge=0.0, le=1.0)
     risk_level: RiskLevel
-    confidence: float = Field(..., ge=0.0, le=1.0)
+    confidence: float = Field(..., ge=0.0, le=1.0, description="Uncalibrated score extremity unless confidence_method indicates a validated calibration.")
+    confidence_method: Optional[str] = Field(None, description="Method used to produce the confidence field; absence means legacy/unknown.")
 
 
 class PredictionResponse(BaseModel):
