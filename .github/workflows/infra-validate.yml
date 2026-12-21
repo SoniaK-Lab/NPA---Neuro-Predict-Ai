@@ -4,8 +4,9 @@ on:
   push:
     branches: [main, develop]
     paths:
-      - "docker-compose.yml"\n      - ".env.example"
+      - "docker-compose.yml"
       - "docker-compose.prod.yml"
+      - ".env.example"
       - "monitoring/**"
       - "nginx/**"
       - "backend/Dockerfile"
@@ -15,6 +16,7 @@ on:
     paths:
       - "docker-compose.yml"
       - "docker-compose.prod.yml"
+      - ".env.example"
       - "monitoring/**"
       - "nginx/**"
       - "backend/Dockerfile"
@@ -30,6 +32,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+
+      - name: Load local validation environment
+        run: cp .env.example .env
 
       - name: Validate core stack compose file
         run: docker compose -f docker-compose.yml config -q
