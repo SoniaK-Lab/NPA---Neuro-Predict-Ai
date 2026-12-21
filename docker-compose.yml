@@ -74,7 +74,8 @@ services:
     ports:
       - "8001:8000"
     environment:
-      - DATABASE_URL=postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the repository root .env file}@postgres:5432/neuropredict_db\n      - DATABASE_URL_SYNC=postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the repository root .env file}@postgres:5432/neuropredict_db
+      - DATABASE_URL=postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the repository root .env file}@postgres:5432/neuropredict_db
+      - DATABASE_URL_SYNC=postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the repository root .env file}@postgres:5432/neuropredict_db
       - REDIS_HOST=redis
       - ENVIRONMENT=${ENVIRONMENT:-development}
       - DEBUG=${DEBUG:-True}
