@@ -147,34 +147,16 @@ class AIModelService:
         """
         return 2.0 * abs(probability - 0.5)
     
-    def _calculate_feature_importance(self, features: np.ndarray, 
-                                     alzheimer_prob: float, 
+    def _calculate_feature_importance(self, features: np.ndarray,
+                                     alzheimer_prob: float,
                                      parkinson_prob: float) -> Dict[str, float]:
         """
-        Calculate feature importance using simple attribution
-        In production, use methods like SHAP or Integrated Gradients
+        Feature attribution is intentionally unavailable until a validated
+        attribution method is implemented. Input magnitude is not importance.
+        Returning an empty mapping preserves the response contract without
+        presenting a fabricated explanation to clinicians.
         """
-        importance = {}
-        
-        # Simple feature importance based on feature values and prediction
-        # This is a placeholder - in production use proper explainability methods
-        for i, (feat_name, feat_value) in enumerate(zip(self.feature_names, features)):
-            # Simple heuristic importance
-            if 'alzheimer' in feat_name.lower() or feat_name in ['mmse_score', 'hippocampal_volume', 'tau_protein']:
-                importance[feat_name] = float(abs(feat_value - 0.5) * alzheimer_prob)
-            elif 'parkinson' in feat_name.lower() or feat_name in ['dopamine_level']:
-                importance[feat_name] = float(abs(feat_value - 0.5) * parkinson_prob)
-            else:
-                importance[feat_name] = float(abs(feat_value - 0.5) * max(alzheimer_prob, parkinson_prob))
-        
-        # Normalize importance scores
-        total = sum(importance.values())
-        if total > 0:
-            importance = {k: v/total for k, v in importance.items()}
-        
-        # Return top 10 most important features
-        sorted_importance = sorted(importance.items(), key=lambda x: x[1], reverse=True)
-        return dict(sorted_importance[:10])
+        return {}
 
     def _compute_attention_scores(self, feature_importance: Dict[str, float]) -> Dict[str, float]:
         """The current network has no attention mechanism. Do not invent weights."""
@@ -249,11 +231,13 @@ class AIModelService:
                 "risk_score": alzheimer_prob,
                 "risk_level": alzheimer_risk_level,
                 "confidence": alzheimer_confidence,
+                "confidence_method": "uncalibrated_probability_extremity",
             },
             "parkinson": {
                 "risk_score": parkinson_prob,
                 "risk_level": parkinson_risk_level,
                 "confidence": parkinson_confidence,
+                "confidence_method": "uncalibrated_probability_extremity",
             },
             "feature_importance": feature_importance,
             "attention_scores": attention_scores,
@@ -320,12 +304,14 @@ class AIModelService:
                     'alzheimer': {
                         'risk_score': alzheimer_prob,
                         'risk_level': alzheimer_risk_level,
-                        'confidence': alzheimer_confidence
+                        'confidence': alzheimer_confidence,
+                        'confidence_method': 'development_mock_heuristic'
                     },
                     'parkinson': {
                         'risk_score': parkinson_prob,
                         'risk_level': parkinson_risk_level,
-                        'confidence': parkinson_confidence
+                        'confidence': parkinson_confidence,
+                        'confidence_method': 'development_mock_heuristic'
                     },
                     'feature_importance': feature_importance,
                     'attention_scores': attention_scores,
