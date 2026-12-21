@@ -181,14 +181,12 @@ class AIModelService:
             recommendations.append("- Consider lifestyle interventions (exercise, diet, social engagement)")
         
         if parkinson_risk > 0.66:
-            recommendations.append("
-⚠️ High Parkinson's risk detected:")
+            recommendations.append("\n⚠️ High Parkinson's risk detected:")
             recommendations.append("- Immediate movement disorder specialist consultation")
             recommendations.append("- Consider DaT scan for dopamine transporter imaging")
             recommendations.append("- Evaluate motor symptoms and potential treatment")
         elif parkinson_risk > 0.33:
-            recommendations.append("
-⚡ Moderate Parkinson's risk detected:")
+            recommendations.append("\n⚡ Moderate Parkinson's risk detected:")
             recommendations.append("- Monitor for motor symptoms development")
             recommendations.append("- Schedule neurological follow-up in 6 months")
         
@@ -196,15 +194,13 @@ class AIModelService:
         if not recommendations:
             recommendations.append("✓ Low risk detected - Continue regular health monitoring")
         
-        recommendations.append("
-📋 General recommendations:")
+        recommendations.append("\n📋 General recommendations:")
         recommendations.append("- Maintain cognitive and physical activity")
         recommendations.append("- Ensure adequate sleep and stress management")
         recommendations.append("- Follow Mediterranean diet rich in omega-3 fatty acids")
         recommendations.append("- Regular cardiovascular exercise (150 min/week)")
         
-        return "
-".join(recommendations)
+        return "\n".join(recommendations)
 
     def _run_inference_sync(self, patient_data: Dict) -> Dict:
         """
