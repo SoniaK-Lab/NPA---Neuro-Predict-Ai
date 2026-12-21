@@ -285,18 +285,7 @@ class AIModelService:
                 alzheimer_confidence = self._calculate_confidence(alzheimer_prob)
                 parkinson_confidence = self._calculate_confidence(parkinson_prob)
                 
-                feature_importance = {
-                    'age': 0.25,
-                    'mmse_score': 0.20,
-                    'tau_protein': 0.15,
-                    'hippocampal_volume': 0.12,
-                    'moca_score': 0.10,
-                    'dopamine_level': 0.08,
-                    'apoe_e4_status': 0.05,
-                    'cortical_thickness': 0.03,
-                    'ventricular_volume': 0.02
-                }
-                attention_scores = self._compute_attention_scores(feature_importance)
+                # Mock predictions do not have meaningful feature attribution.\n                feature_importance = {}\n                attention_scores = self._compute_attention_scores(feature_importance)
                 recommendations = self._generate_recommendations(
                     alzheimer_prob, parkinson_prob, patient_data
                 )
