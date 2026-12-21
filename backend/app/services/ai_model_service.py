@@ -181,12 +181,14 @@ class AIModelService:
             recommendations.append("- Consider lifestyle interventions (exercise, diet, social engagement)")
         
         if parkinson_risk > 0.66:
-            recommendations.append("\n⚠️ High Parkinson's risk detected:")
+            recommendations.append("
+⚠️ High Parkinson's risk detected:")
             recommendations.append("- Immediate movement disorder specialist consultation")
             recommendations.append("- Consider DaT scan for dopamine transporter imaging")
             recommendations.append("- Evaluate motor symptoms and potential treatment")
         elif parkinson_risk > 0.33:
-            recommendations.append("\n⚡ Moderate Parkinson's risk detected:")
+            recommendations.append("
+⚡ Moderate Parkinson's risk detected:")
             recommendations.append("- Monitor for motor symptoms development")
             recommendations.append("- Schedule neurological follow-up in 6 months")
         
@@ -194,13 +196,15 @@ class AIModelService:
         if not recommendations:
             recommendations.append("✓ Low risk detected - Continue regular health monitoring")
         
-        recommendations.append("\n📋 General recommendations:")
+        recommendations.append("
+📋 General recommendations:")
         recommendations.append("- Maintain cognitive and physical activity")
         recommendations.append("- Ensure adequate sleep and stress management")
         recommendations.append("- Follow Mediterranean diet rich in omega-3 fatty acids")
         recommendations.append("- Regular cardiovascular exercise (150 min/week)")
         
-        return "\n".join(recommendations)
+        return "
+".join(recommendations)
 
     def _run_inference_sync(self, patient_data: Dict) -> Dict:
         """
@@ -285,7 +289,9 @@ class AIModelService:
                 alzheimer_confidence = self._calculate_confidence(alzheimer_prob)
                 parkinson_confidence = self._calculate_confidence(parkinson_prob)
                 
-                # Mock predictions do not have meaningful feature attribution.\n                feature_importance = {}\n                attention_scores = self._compute_attention_scores(feature_importance)
+                # Mock predictions do not have meaningful feature attribution.
+                feature_importance = {}
+                attention_scores = self._compute_attention_scores(feature_importance)
                 recommendations = self._generate_recommendations(
                     alzheimer_prob, parkinson_prob, patient_data
                 )
