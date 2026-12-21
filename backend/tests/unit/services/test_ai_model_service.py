@@ -85,6 +85,9 @@ class TestAIModelService:
         assert 'alzheimer' in result
         assert 'parkinson' in result
         assert 'feature_importance' in result
+        assert result['feature_importance'] == {}  # no unvalidated heuristic attribution
+        assert result['alzheimer']['confidence_method'] == 'development_mock_heuristic'
+        assert result['parkinson']['confidence_method'] == 'development_mock_heuristic'
         assert 'recommendations' in result
         
         # Check Alzheimer prediction
